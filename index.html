@@ -1,403 +1,258 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gacoan Self Service</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f7fa;color:#18374a;font-family:Arial,sans-serif}
-header{background:white;padding:20px 12px;text-align:center;border-bottom:1px solid #ddd}
-header h2{margin:0;color:#087da5;font-size:24px}
-header h2 span{color:#df2186}
-header small{color:#777}
-main{max-width:850px;margin:auto;padding:15px}
-.panel{background:white;border-radius:16px;padding:16px;margin-bottom:15px;box-shadow:0 3px 12px #0000000c}
-.status{text-align:center;background:linear-gradient(120deg,#e5f8ff,#fff0f8)}
-.status small{font-weight:bold;color:#1684a6}
-#last{font-size:32px;font-weight:bold;color:#087da5;margin:12px}
-#status{font-size:14px;color:#64748b}
-input,select,button,textarea{font:inherit;border-radius:10px;padding:12px;border:1px solid #d5dce2}
-input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea{width:100%;margin:6px 0}
-button{cursor:pointer;background:#087da5;color:white;border:0;font-weight:bold}
-button:active{opacity:.75}
-.buttons{display:flex;gap:8px;margin-top:10px}
-.buttons button{flex:1}
-.pink{background:#d92586}
-.dark{background:#334155}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-.meja{height:82px;background:white;color:#087da5;border:2px solid #1596bb;font-size:27px;font-weight:bold;position:relative}
-.meja small{position:absolute;top:5px;left:7px;font-size:10px;color:#64748b}
-.meja.active{background:#dff7ff;border-color:#d92586}
-.meja.hidden{display:none}
-.section-title{font-weight:bold;margin-bottom:12px}
-.chips{display:flex;flex-wrap:wrap;gap:7px}
-.chips button{font-size:12px;padding:11px}
-label{font-size:13px;color:#536575}
-.range{display:flex;gap:10px;align-items:center}
-.range input{flex:1}
-#history div{padding:8px;border-bottom:1px solid #eee;font-size:13px}
-.note{font-size:12px;color:#777}
-footer{text-align:center;color:#94a3b8;padding:20px;font-size:12px}
-@media(min-width:600px){.grid{grid-template-columns:repeat(5,1fr)}.meja{height:92px}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#123c91">
+  <title>Gacoan Self Service</title>
+  <style>
+    :root {
+      --navy:#172b78; --blue:#0879c9; --pink:#e60083; --ink:#20283a;
+      --muted:#657083; --line:#dce4ed; --white:#fff;
+      --shadow:0 12px 32px rgba(12,35,94,.15);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);
+      background:linear-gradient(135deg,#172c83 0%,#087ac8 48%,#c20b8a 100%);min-height:100vh}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    .app{width:min(100%,760px);margin:auto;padding:20px 16px 44px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:14px;color:#fff;margin:8px 0 24px}
+    .brand{display:flex;align-items:center;gap:14px;min-width:0}
+    .logo{width:68px;height:68px;display:grid;place-items:center;border-radius:19px;
+      background:linear-gradient(145deg,#f0009a,#087aca);border:2px solid #ffffff70;font-size:34px;flex:none}
+    h1{font-size:clamp(23px,5vw,34px);line-height:1.1;margin:0 0 6px;font-weight:850}
+    .sub{font-size:17px;line-height:1.4;color:#e8f3ff}
+    .settings-btn{border:1px solid #ffffff80;color:#fff;background:#ffffff24;border-radius:20px;
+      padding:16px 20px;font-weight:800;box-shadow:0 6px 18px #092b6a30;min-width:142px}
+    .panel{background:#fff;border-radius:28px;padding:26px;box-shadow:var(--shadow);margin-bottom:20px}
+    .status{font-size:14px;letter-spacing:1px;font-weight:900;color:#0878b9;margin-bottom:14px}
+    .status:before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;background:#1e3b92;margin-right:10px}
+    .call-title{font-size:clamp(27px,6vw,42px);font-weight:900;line-height:1.08;color:#1b317f;margin:0 0 12px}
+    .hint{font-size:18px;color:#606a79;line-height:1.5;margin:0 0 18px}
+    .name-row{display:flex;gap:10px;margin-bottom:16px}
+    .name-row input{width:100%;min-width:0;border:1.5px solid #d6dfe8;border-radius:14px;padding:14px 16px;outline:none}
+    input:focus,select:focus{border-color:#0879c9;box-shadow:0 0 0 3px #0879c922}
+    .actions{display:flex;gap:12px;flex-wrap:wrap}
+    .btn{border:0;border-radius:17px;padding:14px 20px;font-weight:850}
+    .btn-primary{background:linear-gradient(110deg,#087ac9,#e60083);color:#fff;box-shadow:0 8px 18px #087ac933}
+    .btn-soft{background:#edf5fc;color:#1d3c88;border:1px solid #c5dced}
+    .btn-stop{background:#fff0f5;color:#cf1680;border:1px solid #f4c5dc}
+    .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;margin:24px 4px 14px}
+    .section-head h2{font-size:17px;letter-spacing:.7px;margin:0;font-weight:900}
+    .mini-btn{border:0;border-radius:30px;background:#e60083;color:#fff;padding:11px 17px;font-weight:850}
+    .tile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .tile{min-height:120px;border-radius:25px;border:2px solid #ffffffaa;background:#fffdf0;color:#9b5015;
+      box-shadow:0 7px 18px #092b6a25;display:flex;flex-direction:column;justify-content:center;align-items:center;
+      gap:7px;font-size:19px;font-weight:900;transition:transform .15s,filter .15s}
+    .tile:active,.table-btn:active{transform:scale(.97)}
+    .tile .emoji{font-size:34px}
+    .tile.attention{background:#fff1f2;color:#c72e37}
+    .tile.smoke{background:#f0f5fb;color:#253044}
+    .tile.birthday{background:linear-gradient(135deg,#ef008b,#f3299c);color:#fff}
+    .manager{margin-top:16px;padding:18px;border-radius:26px;border:1px solid #ffffff75;background:#ffffff20}
+    .manager h3{color:#fff;font-size:16px;letter-spacing:.6px;margin:0 0 14px}
+    .manager-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .manager button{background:#f0f6ff;color:#1d3b84;border:1px solid #d7e7fa;border-radius:22px;padding:20px 8px;
+      font-weight:850;font-size:18px;box-shadow:0 5px 12px #092b6a20}
+    .manager button span{display:block;font-size:27px;margin-bottom:5px}
+    .tables-panel{margin-top:18px}
+    .tables-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+    .tables-head h2{margin:0;color:#1b317f;font-size:23px}
+    .table-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+    .table-btn{border:1px solid #c9d9ec;border-radius:13px;background:#eff6ff;color:#1c3b83;padding:14px 4px;font-weight:900;
+      box-shadow:0 3px 8px #173c7b12;transition:transform .15s}
+    .table-btn small{display:block;font-size:10px;opacity:.7;font-weight:700}
+    .table-btn.active{background:linear-gradient(135deg,#087ac9,#e60083);color:#fff;border-color:transparent}
+    .footer{text-align:center;color:#e9f3ff;font-size:12px;margin:20px 0 0}
+    .modal-backdrop{position:fixed;inset:0;background:#0717359c;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+    .modal-backdrop.show{display:flex}
+    .modal{background:#fff;width:min(100%,640px);max-height:92vh;overflow:auto;border-radius:28px;padding:22px 24px 26px;box-shadow:0 20px 70px #0005}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e7ed;padding-bottom:14px;margin-bottom:18px}
+    .modal-head h2{font-size:25px;color:#1b317f;margin:0}
+    .close{border:0;background:#eaf5ff;color:#17377e;border-radius:13px;width:44px;height:44px;font-size:27px}
+    .check-row{display:flex;align-items:center;gap:12px;background:#eef8ff;padding:15px;border-radius:16px;margin-bottom:20px;font-weight:850;color:#1d347d}
+    .check-row input{width:22px;height:22px;accent-color:#e60083;margin-left:auto}
+    .field{margin:16px 0}
+    .field label{display:block;font-weight:850;margin-bottom:9px}
+    .field select,.field input[type=text]{width:100%;border:1.5px solid #d2d9e1;border-radius:15px;padding:15px;background:#fff;color:#20283a}
+    .field small{display:block;color:#657083;line-height:1.5;margin-top:8px}
+    .range-line{display:flex;justify-content:space-between;font-weight:850;margin-bottom:10px}
+    input[type=range]{width:100%;accent-color:#e60083}
+    .modal-actions{display:flex;gap:12px;margin-top:22px}
+    .modal-actions button{flex:1}
+    .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#15275e;color:#fff;padding:12px 18px;border-radius:30px;
+      box-shadow:0 8px 25px #0004;display:none;z-index:20;text-align:center}
+    .toast.show{display:block}
+    @media(max-width:520px){
+      .app{padding:16px 12px 32px}.top{align-items:flex-start}.logo{width:58px;height:58px;font-size:29px;border-radius:16px}
+      .sub{font-size:14px}.settings-btn{min-width:0;padding:13px 12px;border-radius:16px;font-size:14px}
+      .panel{padding:22px 18px;border-radius:25px}.tile{min-height:108px;font-size:17px}.tile-grid{gap:10px}
+      .manager{padding:14px}.manager button{font-size:16px;padding:17px 5px}.table-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+      .table-btn{padding:13px 3px}.modal{padding:19px 17px 22px}.modal-head h2{font-size:21px}
+    }
+  </style>
 </head>
 <body>
+  <main class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">🔔</div>
+        <div><h1>Panggilan Meja</h1><div class="sub">Meja 1 – 100 • Siap iOS &amp; Android</div></div>
+      </div>
+      <button class="settings-btn" id="openSettings">⚙️ Pengaturan</button>
+    </header>
 
-<header>
-<h2>📢 GACOAN <span>SELF SERVICE</span></h2>
-<small>TABLE CALLING SYSTEM • MEJA 1–100</small>
-</header>
+    <section class="panel">
+      <div class="status">SIAP MEMANGGIL</div>
+      <h2 class="call-title" id="callTitle">Belum Ada Panggilan</h2>
+      <p class="hint" id="callHint">Isi nama (opsional), lalu ketuk nomor meja di bawah</p>
+      <div class="name-row"><input id="guestName" type="text" maxlength="40" placeholder="Nama pelanggan (opsional)"></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="repeatBtn">🔁 Panggil Ulang</button>
+        <button class="btn btn-stop" id="stopBtn">⏹ Stop</button>
+      </div>
+    </section>
 
-<main>
+    <div class="section-head">
+      <h2>PENGUMUMAN &amp; SPESIAL</h2>
+      <button class="mini-btn" id="mp3Btn">📁 Ganti Lagu MP3</button>
+      <input type="file" id="mp3File" accept="audio/*" hidden>
+    </div>
+    <section class="tile-grid">
+      <button class="tile" data-message="Perhatian, mohon perhatikan informasi dari kami."><span class="emoji">📢</span>Himbauan</button>
+      <button class="tile attention" data-message="Attention, mohon perhatian sebentar."><span class="emoji">⚠️</span>Attention</button>
+      <button class="tile smoke" data-message="Dilarang merokok di area ini. Terima kasih."><span class="emoji">🚭</span>Bebas Rokok</button>
+      <button class="tile birthday" data-message="Selamat ulang tahun! Semoga panjang umur dan sehat selalu."><span class="emoji">🎂</span>Birthday</button>
+    </section>
 
-<div class="panel status">
-<small>GACOAN SELF SERVICE</small>
-<div id="last">BELUM ADA PANGGILAN</div>
-<div id="status">Silakan pilih nomor meja</div>
-</div>
+    <section class="manager">
+      <h3>🎙️ PENGUMUMAN MANAGER ON DUTY (MOD)</h3>
+      <div class="manager-grid">
+        <button data-message="Manager on duty, Bapak Evan, dimohon menuju area pelayanan."><span>👨🏻‍💼</span>Bapak Evan</button>
+        <button data-message="Manager on duty, Ibu Nadia, dimohon menuju area pelayanan."><span>👩🏻‍💼</span>Ibu Nadia</button>
+        <button data-message="Manager on duty, Bapak Dirvi, dimohon menuju area pelayanan."><span>👨🏻‍💼</span>Bapak Dirvi</button>
+        <button data-message="Manager on duty, Bapak Khaerul, dimohon menuju area pelayanan."><span>👨🏻‍💼</span>Bapak Khaerul</button>
+      </div>
+    </section>
 
-<div class="panel">
-<div class="section-title">👤 DATA PELANGGAN</div>
-<input id="nama" placeholder="Nama pelanggan (opsional)">
-<label><input type="checkbox" id="hapusNama" checked> Hapus nama setelah dipanggil</label>
-<div class="buttons">
-<button onclick="ulang()">🔁 PANGGIL ULANG</button>
-<button class="dark" onclick="stopSuara()">⏹ STOP</button>
-</div>
-</div>
+    <section class="panel tables-panel">
+      <div class="tables-head"><h2>📢 GACOAN SELF SERVICE</h2><span style="color:#657083;font-weight:800">1–100</span></div>
+      <div class="table-grid" id="tableGrid"></div>
+    </section>
+    <p class="footer">Panggilan Meja • Aplikasi pengumuman suara lokal</p>
+  </main>
 
-<div class="panel">
-<div class="section-title">🔎 CARI NOMOR MEJA</div>
-<input id="cari" type="number" min="1" max="100" placeholder="Cari nomor meja..." oninput="filterMeja()">
-<div class="chips">
-<button onclick="rentang(1,100)">SEMUA</button>
-<button onclick="rentang(1,25)">1–25</button>
-<button onclick="rentang(26,50)">26–50</button>
-<button onclick="rentang(51,75)">51–75</button>
-<button onclick="rentang(76,100)">76–100</button>
-</div>
-</div>
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <section class="modal">
+      <div class="modal-head"><h2 id="settingsTitle">⚙️ Pengaturan Suara &amp; Bel</h2><button class="close" id="closeSettings" aria-label="Tutup">×</button></div>
+      <label class="check-row">🔔 Bunyi Bel "Ding-Dong" Pembuka <input id="bellEnabled" type="checkbox" checked></label>
+      <div class="field"><label for="engine">Mesin Suara</label>
+        <select id="engine"><option value="auto">Otomatis (Suara Lokal + Cadangan Cloud)</option><option value="device">Suara perangkat (offline jika tersedia)</option></select>
+        <small>Suara menggunakan fitur text-to-speech yang tersedia di browser/perangkat.</small>
+      </div>
+      <div class="field"><label for="voice">Karakter Suara Perangkat</label><select id="voice"><option value="auto">Otomatis Terbaik (Wanita Indonesia)</option></select>
+        <small id="voiceHelp">Otomatis memilih suara Bahasa Indonesia yang tersedia pada perangkat.</small>
+      </div>
+      <div class="field"><label for="format">Format Kalimat Panggilan</label><input id="format" type="text" value="Nomor meja, {terbilang}.">
+        <small>Gunakan <b>{terbilang}</b> (contoh: satu) atau <b>{nomor}</b> (contoh: 1). Jika nama diisi, otomatis ditambahkan "atas nama [Nama]".</small>
+      </div>
+      <div class="field"><div class="range-line"><label for="speed">Kecepatan Bicara</label><span id="speedValue">1.00x</span></div><input id="speed" type="range" min=".6" max="1.5" step=".05" value="1"></div>
+      <div class="field"><div class="range-line"><label for="pitch">Nada Suara (Pitch)</label><span id="pitchValue">1.00</span></div><input id="pitch" type="range" min=".6" max="1.5" step=".05" value="1"></div>
+      <div class="modal-actions"><button class="btn btn-soft" id="testVoice">🔊 Tes Suara</button><button class="btn btn-primary" id="saveSettings">Simpan</button></div>
+    </section>
+  </div>
+  <div class="toast" id="toast"></div>
+  <audio id="music" loop></audio>
 
-<div class="panel">
-<div class="section-title">📋 PILIH NOMOR MEJA</div>
-<div class="grid" id="grid"></div>
-</div>
-
-<div class="panel">
-<div class="section-title">📢 PENGUMUMAN</div>
-<textarea id="teksUmum" rows="3">Mohon perhatian seluruh pelanggan. Terima kasih telah berkunjung ke Gacoan.</textarea>
-<button onclick="pengumuman()">📢 PUTAR PENGUMUMAN</button>
-</div>
-
-<div class="panel">
-<div class="section-title">🎂 BIRTHDAY</div>
-<input id="namaBirthday" placeholder="Nama pelanggan ulang tahun">
-<button class="pink" onclick="birthday()">🎉 PANGGIL BIRTHDAY</button>
-</div>
-
-<div class="panel">
-<div class="section-title">🎙️ MANAGER ON DUTY</div>
-<input id="namaMOD" placeholder="Nama Manager on Duty">
-<button onclick="panggilMOD()">📢 PANGGIL MOD</button>
-</div>
-
-<div class="panel">
-<div class="section-title">⚙️ PENGATURAN SUARA</div>
-<label>Pilih suara perangkat</label>
-<select id="voice"></select>
-
-<label>Format kalimat panggilan</label>
-<input id="format" value="Nomor meja {terbilang}, atas nama {nama}, silakan menuju meja pengambilan pesanan.">
-<div class="note">Variabel: {nomor}, {terbilang}, {nama}</div>
-
-<br><br>
-<label>Kecepatan suara</label>
-<div class="range">
-<input type="range" id="rate" min="0.6" max="1.5" step="0.1" value="1">
-<span id="rateVal">1.0x</span>
-</div>
-
-<label>Nada suara</label>
-<div class="range">
-<input type="range" id="pitch" min="0.5" max="2" step="0.1" value="1">
-<span id="pitchVal">1.0</span>
-</div>
-
-<br>
-<div class="section-title">🎵 AUDIO SYSTEM</div>
-<div class="note">Audio otomatis diambil dari folder sounds di GitHub.</div>
-<div class="buttons">
-<button onclick="tesAudio('bel.mp3')">TES BEL</button>
-<button class="pink" onclick="tesAudio('pengumuman.mp3')">TES PENGUMUMAN</button>
-</div>
-<div class="buttons">
-<button onclick="tesAudio('birthday.mp3')">TES BIRTHDAY</button>
-<button class="dark" onclick="tesAudio('mod.mp3')">TES MOD</button>
-</div>
-
-<br>
-<label>Upload audio custom dari perangkat</label>
-<input type="file" id="customFile" accept="audio/*">
-<button onclick="tesCustom()">▶ TES CUSTOM</button>
-
-<br><br>
-<button class="pink" onclick="simpan()">SIMPAN PENGATURAN</button>
-</div>
-
-<div class="panel">
-<div class="section-title">📜 RIWAYAT PANGGILAN</div>
-<div id="history">Belum ada riwayat.</div>
-</div>
-
-</main>
-
-<footer>GACOAN SELF SERVICE • TABLE CALLING SYSTEM</footer>
-
-<script>
-const AUDIO={
- bel:"sounds/bel.mp3",
- pengumuman:"sounds/pengumuman.mp3",
- birthday:"sounds/birthday.mp3",
- mod:"sounds/mod.mp3",
- custom:"sounds/custom.mp3"
-};
-
-let voices=[];
-let terakhir=null;
-let riwayat=[];
-let currentAudio=null;
-let customURL=null;
-let stopped=false;
-let busy=false;
-let audioContext=null;
-
-const $=id=>document.getElementById(id);
-
-for(let i=1;i<=100;i++){
- const b=document.createElement("button");
- b.className="meja";
- b.dataset.nomor=i;
- b.innerHTML="<small>SIAP ▶</small>"+i;
- b.onclick=()=>panggil(i,b);
- $("grid").appendChild(b);
-}
-
-function isiSuara(){
- voices=speechSynthesis.getVoices();
- const v=$("voice");
- const old=v.value;
- v.innerHTML="";
- voices.forEach((s,i)=>{
-  const o=document.createElement("option");
-  o.value=i;
-  o.textContent=s.name+" ("+s.lang+")";
-  v.appendChild(o);
- });
- if(old&&voices[old])v.value=old;
- else{
-  const id=voices.findIndex(x=>x.lang.toLowerCase().includes("id"));
-  if(id>=0)v.value=id;
- }
-}
-if("speechSynthesis" in window){
- isiSuara();
- speechSynthesis.onvoiceschanged=isiSuara;
-}
-
-function terbilang(n){
- const a=["nol","satu","dua","tiga","empat","lima","enam","tujuh","delapan","sembilan"];
- if(n<10)return a[n];
- if(n===10)return "sepuluh";
- if(n===11)return "sebelas";
- if(n<20)return terbilang(n-10)+" belas";
- if(n<100)return terbilang(Math.floor(n/10))+" puluh"+(n%10?" "+terbilang(n%10):"");
- return "seratus";
-}
-
-function playAudio(path){
- return new Promise(resolve=>{
-  if(stopped){resolve();return;}
-  const a=new Audio(path);
-  currentAudio=a;
-  let selesai=false;
-  const done=()=>{
-   if(selesai)return;
-   selesai=true;
-   if(currentAudio===a)currentAudio=null;
-   resolve();
-  };
-  a.onended=done;
-  a.onerror=()=>{
-   console.warn("Audio tidak ditemukan:",path);
-   done();
-  };
-  a.play().catch(done);
- });
-}
-
-function bicara(teks){
- return new Promise(resolve=>{
-  if(stopped||!window.speechSynthesis){resolve();return;}
-  speechSynthesis.cancel();
-  const s=new SpeechSynthesisUtterance(teks);
-  const index=$("voice").value;
-  if(voices[index])s.voice=voices[index];
-  s.lang=voices[index]?.lang||"id-ID";
-  s.rate=Number($("rate").value);
-  s.pitch=Number($("pitch").value);
-  s.onend=resolve;
-  s.onerror=resolve;
-  speechSynthesis.speak(s);
- });
-}
-
-async function jalankan(audio,teks){
- if(busy)return;
- busy=true;
- stopped=false;
- $("status").innerText="Memproses suara...";
- await playAudio(audio);
- if(!stopped)await bicara(teks);
- if(!stopped)$("status").innerText="Panggilan selesai";
- busy=false;
-}
-
-function catat(teks){
- riwayat.unshift(teks);
- riwayat=riwayat.slice(0,10);
- $("history").innerHTML=riwayat.map(x=>{
-  const d=document.createElement("div");
-  d.textContent=x;
-  return d.outerHTML;
- }).join("");
-}
-
-function panggil(n,btn){
- if(busy)return;
- const nama=$("nama").value.trim();
- terakhir={nomor:n,nama};
- let teks=$("format").value
- .replaceAll("{nomor}",n)
- .replaceAll("{terbilang}",terbilang(n))
- .replaceAll("{nama}",nama);
- if(!nama)teks=teks.replace(/,?\s*atas nama\s*,?/gi,"");
- $("last").innerText="MEJA "+n;
- $("status").innerText="Memanggil meja "+n;
- document.querySelectorAll(".meja").forEach(x=>x.classList.remove("active"));
- btn.classList.add("active");
- catat("Meja "+n+(nama?" • "+nama:""));
- if($("hapusNama").checked)$("nama").value="";
- jalankan(AUDIO.bel,teks);
-}
-
-function ulang(){
- if(!terakhir)return alert("Belum ada panggilan");
- const b=document.querySelector('[data-nomor="'+terakhir.nomor+'"]');
- if($("nama").value.trim()==="")$("nama").value=terakhir.nama;
- panggil(terakhir.nomor,b);
-}
-
-function stopSuara(){
- stopped=true;
- speechSynthesis.cancel();
- if(currentAudio){
-  currentAudio.pause();
-  currentAudio.currentTime=0;
-  currentAudio=null;
- }
- busy=false;
- $("status").innerText="Suara dihentikan";
-}
-
-function pengumuman(){
- const teks=$("teksUmum").value.trim();
- if(!teks)return alert("Isi pengumuman terlebih dahulu");
- $("last").innerText="PENGUMUMAN";
- $("status").innerText="Pengumuman sedang diputar";
- catat("Pengumuman: "+teks);
- jalankan(AUDIO.pengumuman,teks);
-}
-
-function birthday(){
- const nama=$("namaBirthday").value.trim();
- if(!nama)return alert("Masukkan nama pelanggan");
- const teks="Selamat ulang tahun "+nama+". Semoga sehat selalu dan hari Anda menyenangkan. Terima kasih telah berkunjung ke Gacoan.";
- $("last").innerText="BIRTHDAY";
- $("status").innerText="Ucapan ulang tahun";
- catat("Birthday: "+nama);
- jalankan(AUDIO.birthday,teks);
-}
-
-function panggilMOD(){
- const nama=$("namaMOD").value.trim();
- if(!nama)return alert("Masukkan nama MOD");
- const teks="Perhatian. Manager on duty "+nama+" dipersilakan menuju area operasional.";
- $("last").innerText="PANGGILAN MOD";
- $("status").innerText="Memanggil Manager on Duty";
- catat("MOD: "+nama);
- jalankan(AUDIO.mod,teks);
-}
-
-async function tesAudio(file){
- if(busy)return;
- busy=true;
- stopped=false;
- $("status").innerText="Menguji audio...";
- await playAudio("sounds/"+file);
- $("status").innerText="Tes audio selesai";
- busy=false;
-}
-
-$("customFile").onchange=e=>{
- if(customURL)URL.revokeObjectURL(customURL);
- customURL=e.target.files[0]?URL.createObjectURL(e.target.files[0]):null;
-};
-
-async function tesCustom(){
- if(busy)return;
- if(customURL){
-  busy=true;
-  stopped=false;
-  await playAudio(customURL);
-  $("status").innerText="Tes custom selesai";
-  busy=false;
- }else{
-  await tesAudio("custom.mp3");
- }
-}
-
-function rentang(a,b){
- $("cari").value="";
- document.querySelectorAll(".meja").forEach(x=>{
-  const n=Number(x.dataset.nomor);
-  x.classList.toggle("hidden",n<a||n>b);
- });
-}
-function filterMeja(){
- const v=$("cari").value;
- document.querySelectorAll(".meja").forEach(x=>{
-  x.classList.toggle("hidden",v!==""&&!x.dataset.nomor.includes(v));
- });
-}
-
-$("rate").oninput=e=>$("rateVal").innerText=e.target.value+"x";
-$("pitch").oninput=e=>$("pitchVal").innerText=e.target.value;
-
-function simpan(){
- localStorage.setItem("gacoanFormat",$("format").value);
- localStorage.setItem("gacoanRate",$("rate").value);
- localStorage.setItem("gacoanPitch",$("pitch").value);
- localStorage.setItem("gacoanVoice",$("voice").value);
- alert("Pengaturan berhasil disimpan.");
-}
-
-$("format").value=localStorage.getItem("gacoanFormat")||$("format").value;
-$("rate").value=localStorage.getItem("gacoanRate")||1;
-$("pitch").value=localStorage.getItem("gacoanPitch")||1;
-$("rate").dispatchEvent(new Event("input"));
-$("pitch").dispatchEvent(new Event("input"));
-</script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const numberWords = ['nol','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+    function terbilang(n){
+      if(n < 12) return numberWords[n];
+      if(n < 20) return terbilang(n-10)+' belas';
+      if(n < 100) return terbilang(Math.floor(n/10))+' puluh'+(n%10?' '+terbilang(n%10):'');
+      return String(n);
+    }
+    let lastCall = null, voices = [], selectedMusicUrl = null;
+    const synth = window.speechSynthesis;
+    function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
+    function dingDong(){
+      if(!$('bellEnabled').checked) return;
+      try{
+        const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+        const ctx=new Ctx();[659.25,523.25].forEach((freq,i)=>{
+          const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=freq;
+          gain.gain.setValueAtTime(.0001,ctx.currentTime+i*.24);gain.gain.exponentialRampToValueAtTime(.16,ctx.currentTime+i*.24+.025);
+          gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.24+.21);
+          osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+i*.24);osc.stop(ctx.currentTime+i*.24+.23);
+        });setTimeout(()=>ctx.close(),1000);
+      }catch(e){}
+    }
+    function speak(message){
+      if(!synth){toast('Browser ini belum mendukung suara otomatis.');return}
+      synth.cancel();dingDong();
+      const utter=new SpeechSynthesisUtterance(message);utter.lang='id-ID';
+      utter.rate=Number($('speed').value);utter.pitch=Number($('pitch').value);
+      const choice=$('voice').value;
+      if(choice!=='auto'){const v=voices.find(x=>x.name===choice);if(v)utter.voice=v}
+      else {const v=voices.find(x=>/^id(-|_)?ID$/i.test(x.lang))||voices.find(x=>x.lang.toLowerCase().startsWith('id'));if(v)utter.voice=v}
+      setTimeout(()=>synth.speak(utter),$('bellEnabled').checked?470:0);
+    }
+    function callTable(n){
+      const name=$('guestName').value.trim();
+      const template=$('format').value||'Nomor meja, {terbilang}.';
+      const sentence=template.replaceAll('{terbilang}',terbilang(n)).replaceAll('{nomor}',String(n));
+      const message=sentence+(name?' Atas nama '+name+'.':'');
+      lastCall={n,name,message};
+      $('callTitle').textContent='Meja '+n;
+      $('callHint').textContent=name?'Atas nama '+name:'Panggilan meja sedang berlangsung';
+      document.querySelectorAll('.table-btn').forEach(b=>b.classList.toggle('active',Number(b.dataset.number)===n));
+      speak(message);
+    }
+    const grid=$('tableGrid');
+    for(let n=1;n<=100;n++){
+      const b=document.createElement('button');b.className='table-btn';b.dataset.number=n;
+      b.innerHTML='<small>MEJA</small>'+n;b.addEventListener('click',()=>callTable(n));grid.appendChild(b);
+    }
+    $('repeatBtn').addEventListener('click',()=>{if(lastCall)speak(lastCall.message);else toast('Belum ada panggilan untuk diulang.')});
+    $('stopBtn').addEventListener('click',()=>{if(synth)synth.cancel();$('music').pause();toast('Suara dihentikan.')});
+    document.querySelectorAll('[data-message]').forEach(b=>b.addEventListener('click',()=>speak(b.dataset.message)));
+    $('openSettings').onclick=()=>$('settingsModal').classList.add('show');
+    $('closeSettings').onclick=()=>$('settingsModal').classList.remove('show');
+    $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))$('settingsModal').classList.remove('show')});
+    $('speed').oninput=()=> $('speedValue').textContent=Number($('speed').value).toFixed(2)+'x';
+    $('pitch').oninput=()=> $('pitchValue').textContent=Number($('pitch').value).toFixed(2);
+    function loadVoices(){
+      if(!synth)return;
+      voices=synth.getVoices();
+      const select=$('voice');const current=select.value;
+      select.innerHTML='<option value="auto">Otomatis Terbaik (Wanita Indonesia)</option>';
+      voices.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';select.appendChild(o)});
+      if([...select.options].some(o=>o.value===current))select.value=current;
+      $('voiceHelp').textContent=voices.some(v=>v.lang.toLowerCase().startsWith('id'))?'Suara Bahasa Indonesia tersedia pada perangkat.':'Suara Bahasa Indonesia belum terdeteksi. Coba pasang/download voice Bahasa Indonesia di pengaturan perangkat.';
+    }
+    if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+    $('testVoice').onclick=()=>speak('Halo, ini adalah tes suara panggilan meja. Suara terdengar dengan baik.');
+    $('saveSettings').onclick=()=>{
+      const settings={bell:$('bellEnabled').checked,engine:$('engine').value,voice:$('voice').value,format:$('format').value,speed:$('speed').value,pitch:$('pitch').value};
+      try{localStorage.setItem('panggilanMejaSettings',JSON.stringify(settings))}catch(e){}
+      $('settingsModal').classList.remove('show');toast('Pengaturan berhasil disimpan.');
+    };
+    try{
+      const s=JSON.parse(localStorage.getItem('panggilanMejaSettings')||'null');
+      if(s){$('bellEnabled').checked=s.bell;$('engine').value=s.engine||'auto';$('format').value=s.format||$('format').value;
+        $('speed').value=s.speed||1;$('pitch').value=s.pitch||1;$('speed').oninput();$('pitch').oninput();
+        if(s.voice)$('voice').value=s.voice}
+    }catch(e){}
+    $('mp3Btn').onclick=()=>$('mp3File').click();
+    $('mp3File').onchange=e=>{
+      const file=e.target.files[0];if(!file)return;
+      if(selectedMusicUrl)URL.revokeObjectURL(selectedMusicUrl);
+      selectedMusicUrl=URL.createObjectURL(file);$('music').src=selectedMusicUrl;
+      $('music').play().then(()=>toast('Memutar: '+file.name)).catch(()=>toast('File dipilih. Tekan tombol lagi untuk memutar.'));
+      $('mp3Btn').textContent='🎵 '+(file.name.length>17?file.name.slice(0,14)+'…':file.name);
+    };
+  </script>
 </body>
 </html>
