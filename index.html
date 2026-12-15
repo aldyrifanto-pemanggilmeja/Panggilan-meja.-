@@ -1,403 +1,1630 @@
-
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gacoan Self Service</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f7fa;color:#18374a;font-family:Arial,sans-serif}
-header{background:white;padding:20px 12px;text-align:center;border-bottom:1px solid #ddd}
-header h2{margin:0;color:#087da5;font-size:24px}
-header h2 span{color:#df2186}
-header small{color:#777}
-main{max-width:850px;margin:auto;padding:15px}
-.panel{background:white;border-radius:16px;padding:16px;margin-bottom:15px;box-shadow:0 3px 12px #0000000c}
-.status{text-align:center;background:linear-gradient(120deg,#e5f8ff,#fff0f8)}
-.status small{font-weight:bold;color:#1684a6}
-#last{font-size:32px;font-weight:bold;color:#087da5;margin:12px}
-#status{font-size:14px;color:#64748b}
-input,select,button,textarea{font:inherit;border-radius:10px;padding:12px;border:1px solid #d5dce2}
-input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea{width:100%;margin:6px 0}
-button{cursor:pointer;background:#087da5;color:white;border:0;font-weight:bold}
-button:active{opacity:.75}
-.buttons{display:flex;gap:8px;margin-top:10px}
-.buttons button{flex:1}
-.pink{background:#d92586}
-.dark{background:#334155}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-.meja{height:82px;background:white;color:#087da5;border:2px solid #1596bb;font-size:27px;font-weight:bold;position:relative}
-.meja small{position:absolute;top:5px;left:7px;font-size:10px;color:#64748b}
-.meja.active{background:#dff7ff;border-color:#d92586}
-.meja.hidden{display:none}
-.section-title{font-weight:bold;margin-bottom:12px}
-.chips{display:flex;flex-wrap:wrap;gap:7px}
-.chips button{font-size:12px;padding:11px}
-label{font-size:13px;color:#536575}
-.range{display:flex;gap:10px;align-items:center}
-.range input{flex:1}
-#history div{padding:8px;border-bottom:1px solid #eee;font-size:13px}
-.note{font-size:12px;color:#777}
-footer{text-align:center;color:#94a3b8;padding:20px;font-size:12px}
-@media(min-width:600px){.grid{grid-template-columns:repeat(5,1fr)}.meja{height:92px}}
-</style>
-</head>
-<body>
-
-<header>
-<h2>📢 GACOAN <span>SELF SERVICE</span></h2>
-<small>TABLE CALLING SYSTEM • MEJA 1–100</small>
-</header>
-
-<main>
-
-<div class="panel status">
-<small>GACOAN SELF SERVICE</small>
-<div id="last">BELUM ADA PANGGILAN</div>
-<div id="status">Silakan pilih nomor meja</div>
-</div>
-
-<div class="panel">
-<div class="section-title">👤 DATA PELANGGAN</div>
-<input id="nama" placeholder="Nama pelanggan (opsional)">
-<label><input type="checkbox" id="hapusNama" checked> Hapus nama setelah dipanggil</label>
-<div class="buttons">
-<button onclick="ulang()">🔁 PANGGIL ULANG</button>
-<button class="dark" onclick="stopSuara()">⏹ STOP</button>
-</div>
-</div>
-
-<div class="panel">
-<div class="section-title">🔎 CARI NOMOR MEJA</div>
-<input id="cari" type="number" min="1" max="100" placeholder="Cari nomor meja..." oninput="filterMeja()">
-<div class="chips">
-<button onclick="rentang(1,100)">SEMUA</button>
-<button onclick="rentang(1,25)">1–25</button>
-<button onclick="rentang(26,50)">26–50</button>
-<button onclick="rentang(51,75)">51–75</button>
-<button onclick="rentang(76,100)">76–100</button>
-</div>
-</div>
-
-<div class="panel">
-<div class="section-title">📋 PILIH NOMOR MEJA</div>
-<div class="grid" id="grid"></div>
-</div>
-
-<div class="panel">
-<div class="section-title">📢 PENGUMUMAN</div>
-<textarea id="teksUmum" rows="3">Mohon perhatian seluruh pelanggan. Terima kasih telah berkunjung ke Gacoan.</textarea>
-<button onclick="pengumuman()">📢 PUTAR PENGUMUMAN</button>
-</div>
-
-<div class="panel">
-<div class="section-title">🎂 BIRTHDAY</div>
-<input id="namaBirthday" placeholder="Nama pelanggan ulang tahun">
-<button class="pink" onclick="birthday()">🎉 PANGGIL BIRTHDAY</button>
-</div>
-
-<div class="panel">
-<div class="section-title">🎙️ MANAGER ON DUTY</div>
-<input id="namaMOD" placeholder="Nama Manager on Duty">
-<button onclick="panggilMOD()">📢 PANGGIL MOD</button>
-</div>
-
-<div class="panel">
-<div class="section-title">⚙️ PENGATURAN SUARA</div>
-<label>Pilih suara perangkat</label>
-<select id="voice"></select>
-
-<label>Format kalimat panggilan</label>
-<input id="format" value="Nomor meja {terbilang}, atas nama {nama}, silakan menuju meja pengambilan pesanan.">
-<div class="note">Variabel: {nomor}, {terbilang}, {nama}</div>
-
-<br><br>
-<label>Kecepatan suara</label>
-<div class="range">
-<input type="range" id="rate" min="0.6" max="1.5" step="0.1" value="1">
-<span id="rateVal">1.0x</span>
-</div>
-
-<label>Nada suara</label>
-<div class="range">
-<input type="range" id="pitch" min="0.5" max="2" step="0.1" value="1">
-<span id="pitchVal">1.0</span>
-</div>
-
-<br>
-<div class="section-title">🎵 AUDIO SYSTEM</div>
-<div class="note">Audio otomatis diambil dari folder sounds di GitHub.</div>
-<div class="buttons">
-<button onclick="tesAudio('bel.mp3')">TES BEL</button>
-<button class="pink" onclick="tesAudio('pengumuman.mp3')">TES PENGUMUMAN</button>
-</div>
-<div class="buttons">
-<button onclick="tesAudio('birthday.mp3')">TES BIRTHDAY</button>
-<button class="dark" onclick="tesAudio('mod.mp3')">TES MOD</button>
-</div>
-
-<br>
-<label>Upload audio custom dari perangkat</label>
-<input type="file" id="customFile" accept="audio/*">
-<button onclick="tesCustom()">▶ TES CUSTOM</button>
-
-<br><br>
-<button class="pink" onclick="simpan()">SIMPAN PENGATURAN</button>
-</div>
-
-<div class="panel">
-<div class="section-title">📜 RIWAYAT PANGGILAN</div>
-<div id="history">Belum ada riwayat.</div>
-</div>
-
-</main>
-
-<footer>GACOAN SELF SERVICE • TABLE CALLING SYSTEM</footer>
-
-<script>
-const AUDIO={
- bel:"sounds/bel.mp3",
- pengumuman:"sounds/pengumuman.mp3",
- birthday:"sounds/birthday.mp3",
- mod:"sounds/mod.mp3",
- custom:"sounds/custom.mp3"
-};
-
-let voices=[];
-let terakhir=null;
-let riwayat=[];
-let currentAudio=null;
-let customURL=null;
-let stopped=false;
-let busy=false;
-let audioContext=null;
-
-const $=id=>document.getElementById(id);
-
-for(let i=1;i<=100;i++){
- const b=document.createElement("button");
- b.className="meja";
- b.dataset.nomor=i;
- b.innerHTML="<small>SIAP ▶</small>"+i;
- b.onclick=()=>panggil(i,b);
- $("grid").appendChild(b);
-}
-
-function isiSuara(){
- voices=speechSynthesis.getVoices();
- const v=$("voice");
- const old=v.value;
- v.innerHTML="";
- voices.forEach((s,i)=>{
-  const o=document.createElement("option");
-  o.value=i;
-  o.textContent=s.name+" ("+s.lang+")";
-  v.appendChild(o);
- });
- if(old&&voices[old])v.value=old;
- else{
-  const id=voices.findIndex(x=>x.lang.toLowerCase().includes("id"));
-  if(id>=0)v.value=id;
- }
-}
-if("speechSynthesis" in window){
- isiSuara();
- speechSynthesis.onvoiceschanged=isiSuara;
-}
-
-function terbilang(n){
- const a=["nol","satu","dua","tiga","empat","lima","enam","tujuh","delapan","sembilan"];
- if(n<10)return a[n];
- if(n===10)return "sepuluh";
- if(n===11)return "sebelas";
- if(n<20)return terbilang(n-10)+" belas";
- if(n<100)return terbilang(Math.floor(n/10))+" puluh"+(n%10?" "+terbilang(n%10):"");
- return "seratus";
-}
-
-function playAudio(path){
- return new Promise(resolve=>{
-  if(stopped){resolve();return;}
-  const a=new Audio(path);
-  currentAudio=a;
-  let selesai=false;
-  const done=()=>{
-   if(selesai)return;
-   selesai=true;
-   if(currentAudio===a)currentAudio=null;
-   resolve();
-  };
-  a.onended=done;
-  a.onerror=()=>{
-   console.warn("Audio tidak ditemukan:",path);
-   done();
-  };
-  a.play().catch(done);
- });
-}
-
-function bicara(teks){
- return new Promise(resolve=>{
-  if(stopped||!window.speechSynthesis){resolve();return;}
-  speechSynthesis.cancel();
-  const s=new SpeechSynthesisUtterance(teks);
-  const index=$("voice").value;
-  if(voices[index])s.voice=voices[index];
-  s.lang=voices[index]?.lang||"id-ID";
-  s.rate=Number($("rate").value);
-  s.pitch=Number($("pitch").value);
-  s.onend=resolve;
-  s.onerror=resolve;
-  speechSynthesis.speak(s);
- });
-}
-
-async function jalankan(audio,teks){
- if(busy)return;
- busy=true;
- stopped=false;
- $("status").innerText="Memproses suara...";
- await playAudio(audio);
- if(!stopped)await bicara(teks);
- if(!stopped)$("status").innerText="Panggilan selesai";
- busy=false;
-}
-
-function catat(teks){
- riwayat.unshift(teks);
- riwayat=riwayat.slice(0,10);
- $("history").innerHTML=riwayat.map(x=>{
-  const d=document.createElement("div");
-  d.textContent=x;
-  return d.outerHTML;
- }).join("");
-}
-
-function panggil(n,btn){
- if(busy)return;
- const nama=$("nama").value.trim();
- terakhir={nomor:n,nama};
- let teks=$("format").value
- .replaceAll("{nomor}",n)
- .replaceAll("{terbilang}",terbilang(n))
- .replaceAll("{nama}",nama);
- if(!nama)teks=teks.replace(/,?\s*atas nama\s*,?/gi,"");
- $("last").innerText="MEJA "+n;
- $("status").innerText="Memanggil meja "+n;
- document.querySelectorAll(".meja").forEach(x=>x.classList.remove("active"));
- btn.classList.add("active");
- catat("Meja "+n+(nama?" • "+nama:""));
- if($("hapusNama").checked)$("nama").value="";
- jalankan(AUDIO.bel,teks);
-}
-
-function ulang(){
- if(!terakhir)return alert("Belum ada panggilan");
- const b=document.querySelector('[data-nomor="'+terakhir.nomor+'"]');
- if($("nama").value.trim()==="")$("nama").value=terakhir.nama;
- panggil(terakhir.nomor,b);
-}
-
-function stopSuara(){
- stopped=true;
- speechSynthesis.cancel();
- if(currentAudio){
-  currentAudio.pause();
-  currentAudio.currentTime=0;
-  currentAudio=null;
- }
- busy=false;
- $("status").innerText="Suara dihentikan";
-}
-
-function pengumuman(){
- const teks=$("teksUmum").value.trim();
- if(!teks)return alert("Isi pengumuman terlebih dahulu");
- $("last").innerText="PENGUMUMAN";
- $("status").innerText="Pengumuman sedang diputar";
- catat("Pengumuman: "+teks);
- jalankan(AUDIO.pengumuman,teks);
-}
-
-function birthday(){
- const nama=$("namaBirthday").value.trim();
- if(!nama)return alert("Masukkan nama pelanggan");
- const teks="Selamat ulang tahun "+nama+". Semoga sehat selalu dan hari Anda menyenangkan. Terima kasih telah berkunjung ke Gacoan.";
- $("last").innerText="BIRTHDAY";
- $("status").innerText="Ucapan ulang tahun";
- catat("Birthday: "+nama);
- jalankan(AUDIO.birthday,teks);
-}
-
-function panggilMOD(){
- const nama=$("namaMOD").value.trim();
- if(!nama)return alert("Masukkan nama MOD");
- const teks="Perhatian. Manager on duty "+nama+" dipersilakan menuju area operasional.";
- $("last").innerText="PANGGILAN MOD";
- $("status").innerText="Memanggil Manager on Duty";
- catat("MOD: "+nama);
- jalankan(AUDIO.mod,teks);
-}
-
-async function tesAudio(file){
- if(busy)return;
- busy=true;
- stopped=false;
- $("status").innerText="Menguji audio...";
- await playAudio("sounds/"+file);
- $("status").innerText="Tes audio selesai";
- busy=false;
-}
-
-$("customFile").onchange=e=>{
- if(customURL)URL.revokeObjectURL(customURL);
- customURL=e.target.files[0]?URL.createObjectURL(e.target.files[0]):null;
-};
-
-async function tesCustom(){
- if(busy)return;
- if(customURL){
-  busy=true;
-  stopped=false;
-  await playAudio(customURL);
-  $("status").innerText="Tes custom selesai";
-  busy=false;
- }else{
-  await tesAudio("custom.mp3");
- }
-}
-
-function rentang(a,b){
- $("cari").value="";
- document.querySelectorAll(".meja").forEach(x=>{
-  const n=Number(x.dataset.nomor);
-  x.classList.toggle("hidden",n<a||n>b);
- });
-}
-function filterMeja(){
- const v=$("cari").value;
- document.querySelectorAll(".meja").forEach(x=>{
-  x.classList.toggle("hidden",v!==""&&!x.dataset.nomor.includes(v));
- });
-}
-
-$("rate").oninput=e=>$("rateVal").innerText=e.target.value+"x";
-$("pitch").oninput=e=>$("pitchVal").innerText=e.target.value;
-
-function simpan(){
- localStorage.setItem("gacoanFormat",$("format").value);
- localStorage.setItem("gacoanRate",$("rate").value);
- localStorage.setItem("gacoanPitch",$("pitch").value);
- localStorage.setItem("gacoanVoice",$("voice").value);
- alert("Pengaturan berhasil disimpan.");
-}
-
-$("format").value=localStorage.getItem("gacoanFormat")||$("format").value;
-$("rate").value=localStorage.getItem("gacoanRate")||1;
-$("pitch").value=localStorage.getItem("gacoanPitch")||1;
-$("rate").dispatchEvent(new Event("input"));
-$("pitch").dispatchEvent(new Event("input"));
-</script>
-</body>
-</html>
+‎<!DOCTYPE html>
+‎<html lang="id">
+‎<head>
+‎  <meta charset="UTF-8" />
+‎  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+‎  <meta name="apple-mobile-web-app-capable" content="yes" />
+‎  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+‎  <meta name="apple-mobile-web-app-title" content="Panggilan Meja" />
+‎  <title>Panggilan Meja 1 – 100</title>
+‎  <style>
+‎    :root {
+‎      --navy: #1B2A80;
+‎      --pink: #E6007E;
+‎      --sky: #0072CE;
+‎      --bg-gradient: linear-gradient(135deg, #1B2A80 0%, #0072CE 52%, #E6007E 100%);
+‎      --surface: rgba(255, 255, 255, 0.96);
+‎      --surface-soft: #eef6ff;
+‎      --primary: #0072CE;
+‎      --primary-dark: #1B2A80;
+‎      --primary-light: #e0f2fe;
+‎      --accent: #E6007E;
+‎      --text: #111827;
+‎      --text-muted: #475569;
+‎      --border: rgba(27, 42, 128, 0.16);
+‎      --danger: #dc2626;
+‎      --danger-bg: #fef2f2;
+‎      --amber: #b45309;
+‎      --amber-bg: #fffbeb;
+‎      --amber-border: #fde68a;
+‎      --pink-bg: #fdf2f8;
+‎      --pink-border: #f9a8d4;
+‎      --shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+‎      --radius: 16px;
+‎    }
+‎
+‎    * {
+‎      box-sizing: border-box;
+‎      -webkit-tap-highlight-color: transparent;
+‎      user-select: none;
+‎    }
+‎
+‎    input[type="text"],
+‎    input[type="number"] {
+‎      user-select: text;
+‎    }
+‎
+‎    html, body {
+‎      min-height: 100%;
+‎    }
+‎
+‎    body {
+‎      margin: 0;
+‎      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+‎      background: var(--bg-gradient);
+‎      background-attachment: fixed;
+‎      color: var(--text);
+‎      line-height: 1.4;
+‎      padding-bottom: 36px;
+‎    }
+‎
+‎    .app {
+‎      max-width: 680px;
+‎      margin: 0 auto;
+‎      padding: 16px;
+‎    }
+‎
+‎    /* Header */
+‎    .topbar {
+‎      display: flex;
+‎      align-items: center;
+‎      justify-content: space-between;
+‎      gap: 12px;
+‎      margin-bottom: 14px;
+‎    }
+‎
+‎    .brand {
+‎      display: flex;
+‎      align-items: center;
+‎      gap: 10px;
+‎    }
+‎
+‎    .brand-badge {
+‎      width: 42px;
+‎      height: 42px;
+‎      border-radius: 12px;
+‎      background: linear-gradient(135deg, var(--pink), var(--sky));
+‎      color: #fff;
+‎      display: flex;
+‎      align-items: center;
+‎      justify-content: center;
+‎      font-weight: 800;
+‎      font-size: 19px;
+‎      border: 1.5px solid rgba(255, 255, 255, 0.45);
+‎      box-shadow: 0 4px 12px rgba(27, 42, 128, 0.35);
+‎    }
+‎
+‎    .brand-title {
+‎      font-size: 18px;
+‎      font-weight: 800;
+‎      margin: 0;
+‎      color: #ffffff;
+‎      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+‎    }
+‎
+‎    .brand-sub {
+‎      font-size: 12px;
+‎      color: rgba(255, 255, 255, 0.88);
+‎      margin: 0;
+‎    }
+‎
+‎    .btn-settings {
+‎      border: 1px solid rgba(255, 255, 255, 0.35);
+‎      background: rgba(255, 255, 255, 0.18);
+‎      backdrop-filter: blur(8px);
+‎      -webkit-backdrop-filter: blur(8px);
+‎      color: #ffffff;
+‎      padding: 9px 14px;
+‎      border-radius: 12px;
+‎      font-size: 13px;
+‎      font-weight: 700;
+‎      cursor: pointer;
+‎      display: flex;
+‎      align-items: center;
+‎      gap: 6px;
+‎      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+‎    }
+‎
+‎    .btn-settings:active {
+‎      transform: scale(0.97);
+‎      background: rgba(255, 255, 255, 0.28);
+‎    }
+‎
+‎    /* Status Card */
+‎    .status-card {
+‎      background: var(--surface);
+‎      border: 1px solid rgba(255, 255, 255, 0.7);
+‎      border-radius: var(--radius);
+‎      padding: 16px;
+‎      box-shadow: var(--shadow);
+‎      margin-bottom: 14px;
+‎      transition: all 0.25s ease;
+‎    }
+‎
+‎    .status-card.birthday-mode {
+‎      background: linear-gradient(135deg, #fff1f8 0%, #fce7f3 100%);
+‎      border-color: var(--pink);
+‎    }
+‎
+‎    .status-top {
+‎      display: flex;
+‎      align-items: flex-start;
+‎      justify-content: space-between;
+‎      gap: 12px;
+‎      flex-wrap: wrap;
+‎    }
+‎
+‎    .status-label {
+‎      font-size: 11px;
+‎      font-weight: 800;
+‎      text-transform: uppercase;
+‎      letter-spacing: 0.06em;
+‎      color: var(--sky);
+‎      display: flex;
+‎      align-items: center;
+‎      gap: 6px;
+‎    }
+‎
+‎    .status-card.birthday-mode .status-label {
+‎      color: var(--pink);
+‎    }
+‎
+‎    .pulse-dot {
+‎      width: 8px;
+‎      height: 8px;
+‎      border-radius: 50%;
+‎      background: var(--navy);
+‎    }
+‎
+‎    .pulse-dot.speaking {
+‎      background: var(--pink);
+‎      box-shadow: 0 0 0 4px rgba(230, 0, 126, 0.22);
+‎    }
+‎
+‎    .status-card.birthday-mode .pulse-dot.speaking {
+‎      background: var(--pink);
+‎      box-shadow: 0 0 0 4px rgba(230, 0, 126, 0.25);
+‎    }
+‎
+‎    .status-number {
+‎      font-size: 25px;
+‎      font-weight: 900;
+‎      color: var(--navy);
+‎      margin: 4px 0 3px;
+‎      letter-spacing: -0.02em;
+‎      line-height: 1.2;
+‎    }
+‎
+‎    .status-card.birthday-mode .status-number {
+‎      color: var(--pink);
+‎    }
+‎
+‎    .status-phrase {
+‎      font-size: 13px;
+‎      color: var(--text-muted);
+‎      margin: 0;
+‎    }
+‎
+‎    .status-actions {
+‎      display: flex;
+‎      gap: 8px;
+‎    }
+‎
+‎    .btn-action {
+‎      border: none;
+‎      border-radius: 12px;
+‎      padding: 10px 14px;
+‎      font-size: 13px;
+‎      font-weight: 700;
+‎      cursor: pointer;
+‎      display: inline-flex;
+‎      align-items: center;
+‎      gap: 6px;
+‎    }
+‎
+‎    .btn-action:disabled {
+‎      opacity: 0.45;
+‎      cursor: not-allowed;
+‎    }
+‎
+‎    .btn-repeat {
+‎      background: linear-gradient(135deg, var(--navy), var(--sky));
+‎      color: #fff;
+‎      box-shadow: 0 3px 10px rgba(0, 114, 206, 0.28);
+‎    }
+‎
+‎    .btn-repeat:active:not(:disabled) {
+‎      transform: scale(0.97);
+‎    }
+‎
+‎    .btn-stop {
+‎      background: var(--pink-bg);
+‎      color: var(--pink);
+‎      border: 1px solid var(--pink-border);
+‎    }
+‎
+‎    .btn-stop:active:not(:disabled) {
+‎      transform: scale(0.97);
+‎    }
+‎
+‎    /* History */
+‎    .history-row {
+‎      margin-top: 12px;
+‎      padding-top: 12px;
+‎      border-top: 1px dashed var(--border);
+‎      display: flex;
+‎      align-items: center;
+‎      gap: 8px;
+‎      flex-wrap: wrap;
+‎    }
+‎
+‎    .history-title {
+‎      font-size: 12px;
+‎      color: var(--text-muted);
+‎      font-weight: 600;
+‎    }
+‎
+‎    .history-chip {
+‎      background: var(--primary-light);
+‎      color: var(--navy);
+‎      border: 1px solid #bae6fd;
+‎      border-radius: 999px;
+‎      padding: 4px 11px;
+‎      font-size: 12px;
+‎      font-weight: 700;
+‎      cursor: pointer;
+‎    }
+‎
+‎    .history-chip:active {
+‎      transform: scale(0.95);
+‎    }
+‎
+‎    /* Pengumuman & Spesial */
+‎    .special-section {
+‎      margin-bottom: 14px;
+‎    }
+‎
+‎    .section-header-row {
+‎      display: flex;
+‎      justify-content: space-between;
+‎      align-items: center;
+‎      margin-bottom: 8px;
+‎      padding: 0 2px;
+‎    }
+‎
+‎    .section-label {
+‎      font-size: 11px;
+‎      font-weight: 800;
+‎      text-transform: uppercase;
+‎      letter-spacing: 0.06em;
+‎      color: #ffffff;
+‎      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+‎    }
+‎
+‎    .pick-audio-btn {
+‎      font-size: 11px;
+‎      font-weight: 700;
+‎      color: #ffffff;
+‎      background: var(--pink);
+‎      border: 1px solid rgba(255, 255, 255, 0.45);
+‎      padding: 5px 11px;
+‎      border-radius: 999px;
+‎      cursor: pointer;
+‎      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+‎    }
+‎
+‎    .pick-audio-btn:active {
+‎      transform: scale(0.96);
+‎    }
+‎
+‎    .special-grid {
+‎      display: grid;
+‎      grid-template-columns: repeat(4, 1fr);
+‎      gap: 8px;
+‎    }
+‎
+‎    @media (max-width: 440px) {
+‎      .special-grid {
+‎        grid-template-columns: repeat(2, 1fr);
+‎      }
+‎    }
+‎
+‎    .btn-nosmoking {
+‎      border: 1px solid #cbd5e1;
+‎      background: #f1f5f9;
+‎      color: #1e293b;
+‎    }
+‎
+‎    .special-btn {
+‎      border-radius: 14px;
+‎      padding: 11px 8px;
+‎      display: flex;
+‎      flex-direction: column;
+‎      align-items: center;
+‎      justify-content: center;
+‎      gap: 4px;
+‎      cursor: pointer;
+‎      text-align: center;
+‎      box-shadow: var(--shadow);
+‎      transition: transform 0.1s ease;
+‎    }
+‎
+‎    .special-btn:active {
+‎      transform: scale(0.95);
+‎    }
+‎
+‎    .special-btn .icon {
+‎      font-size: 19px;
+‎    }
+‎
+‎    .special-btn .title {
+‎      font-size: 12px;
+‎      font-weight: 800;
+‎    }
+‎
+‎    .btn-himbauan {
+‎      border: 1px solid var(--amber-border);
+‎      background: var(--amber-bg);
+‎      color: var(--amber);
+‎    }
+‎
+‎    .btn-attention {
+‎      border: 1px solid #fecaca;
+‎      background: var(--danger-bg);
+‎      color: var(--danger);
+‎    }
+‎
+‎    .btn-mod {
+‎      border: 1px solid #bfdbfe;
+‎      background: #eff6ff;
+‎      color: #1e3a8a;
+‎    }
+‎
+‎    .mod-subrow {
+‎      margin-top: 8px;
+‎      padding: 10px;
+‎      background: rgba(255, 255, 255, 0.16);
+‎      backdrop-filter: blur(8px);
+‎      -webkit-backdrop-filter: blur(8px);
+‎      border: 1px solid rgba(255, 255, 255, 0.32);
+‎      border-radius: 14px;
+‎    }
+‎
+‎    .mod-sublabel {
+‎      font-size: 10px;
+‎      font-weight: 800;
+‎      text-transform: uppercase;
+‎      letter-spacing: 0.06em;
+‎      color: rgba(255, 255, 255, 0.92);
+‎      margin-bottom: 7px;
+‎      display: block;
+‎    }
+‎
+‎    .mod-grid {
+‎      display: grid;
+‎      grid-template-columns: repeat(4, 1fr);
+‎      gap: 7px;
+‎    }
+‎
+‎    @media (max-width: 440px) {
+‎      .mod-grid {
+‎        grid-template-columns: repeat(2, 1fr);
+‎      }
+‎    }
+‎
+‎    .btn-birthday {
+‎      border: 1.5px solid rgba(255, 255, 255, 0.65);
+‎      background: linear-gradient(135deg, #E6007E, #ff2a9d);
+‎      color: #ffffff;
+‎    }
+‎
+‎    /* Controls: Nama Pelanggan, Search & Filter */
+‎    .controls {
+‎      display: flex;
+‎      flex-direction: column;
+‎      gap: 9px;
+‎      margin-bottom: 14px;
+‎    }
+‎
+‎    .input-wrapper {
+‎      position: relative;
+‎      display: flex;
+‎      align-items: center;
+‎    }
+‎
+‎    .search-input {
+‎      width: 100%;
+‎      padding: 11px 38px 11px 14px;
+‎      border-radius: 12px;
+‎      border: 1.5px solid rgba(255, 255, 255, 0.75);
+‎      background: var(--surface);
+‎      font-size: 14px;
+‎      color: var(--text);
+‎      outline: none;
+‎      box-shadow: var(--shadow);
+‎    }
+‎
+‎    .search-input:focus {
+‎      border-color: var(--pink);
+‎    }
+‎
+‎    .clear-btn {
+‎      position: absolute;
+‎      right: 10px;
+‎      background: #e2e8f0;
+‎      color: var(--navy);
+‎      border: none;
+‎      width: 22px;
+‎      height: 22px;
+‎      border-radius: 50%;
+‎      font-size: 13px;
+‎      font-weight: 800;
+‎      cursor: pointer;
+‎      display: none;
+‎      align-items: center;
+‎      justify-content: center;
+‎    }
+‎
+‎    .clear-btn.visible {
+‎      display: flex;
+‎    }
+‎
+‎    .auto-clear-row {
+‎      display: flex;
+‎      align-items: center;
+‎      justify-content: space-between;
+‎      padding: 0 4px;
+‎      font-size: 12px;
+‎      font-weight: 600;
+‎      color: rgba(255, 255, 255, 0.92);
+‎      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+‎    }
+‎
+‎    .auto-clear-row label {
+‎      display: flex;
+‎      align-items: center;
+‎      gap: 6px;
+‎      cursor: pointer;
+‎    }
+‎
+‎    .tabs {
+‎      display: flex;
+‎      gap: 6px;
+‎      overflow-x: auto;
+‎      padding-bottom: 2px;
+‎    }
+‎
+‎    .tabs::-webkit-scrollbar {
+‎      display: none;
+‎    }
+‎
+‎    .tab-btn {
+‎      border: 1px solid rgba(255, 255, 255, 0.38);
+‎      background: rgba(255, 255, 255, 0.16);
+‎      backdrop-filter: blur(6px);
+‎      -webkit-backdrop-filter: blur(6px);
+‎      color: #ffffff;
+‎      padding: 7px 13px;
+‎      border-radius: 999px;
+‎      font-size: 12px;
+‎      font-weight: 700;
+‎      white-space: nowrap;
+‎      cursor: pointer;
+‎    }
+‎
+‎    .tab-btn.active {
+‎      background: #ffffff;
+‎      border-color: #ffffff;
+‎      color: var(--navy);
+‎      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+‎    }
+‎
+‎    /* Grid */
+‎    .grid {
+‎      display: grid;
+‎      grid-template-columns: repeat(5, 1fr);
+‎      gap: 10px;
+‎    }
+‎
+‎    @media (max-width: 440px) {
+‎      .grid {
+‎        grid-template-columns: repeat(4, 1fr);
+‎        gap: 8px;
+‎      }
+‎    }
+‎
+‎    .table-btn {
+‎      aspect-ratio: 1 / 0.92;
+‎      background: var(--surface);
+‎      border: 1.5px solid rgba(255, 255, 255, 0.8);
+‎      border-radius: 14px;
+‎      display: flex;
+‎      flex-direction: column;
+‎      align-items: center;
+‎      justify-content: center;
+‎      cursor: pointer;
+‎      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+‎      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+‎    }
+‎
+‎    .table-btn:active {
+‎      transform: scale(0.94);
+‎    }
+‎
+‎    .table-btn .lbl {
+‎      font-size: 10px;
+‎      font-weight: 700;
+‎      text-transform: uppercase;
+‎      color: var(--sky);
+‎      letter-spacing: 0.04em;
+‎    }
+‎
+‎    .table-btn .num {
+‎      font-size: 21px;
+‎      font-weight: 900;
+‎      color: var(--navy);
+‎      line-height: 1.15;
+‎    }
+‎
+‎    .table-btn.active {
+‎      background: linear-gradient(145deg, var(--pink), var(--navy));
+‎      border-color: #ffffff;
+‎      box-shadow: 0 6px 16px rgba(230, 0, 126, 0.42);
+‎    }
+‎
+‎    .table-btn.active .lbl {
+‎      color: rgba(255, 255, 255, 0.88);
+‎    }
+‎
+‎    .table-btn.active .num {
+‎      color: #fff;
+‎    }
+‎
+‎    /* Modal */
+‎    .modal-backdrop {
+‎      position: fixed;
+‎      inset: 0;
+‎      background: rgba(15, 23, 42, 0.55);
+‎      display: none;
+‎      align-items: flex-end;
+‎      justify-content: center;
+‎      z-index: 50;
+‎      padding: 12px;
+‎    }
+‎
+‎    .modal-backdrop.open {
+‎      display: flex;
+‎    }
+‎
+‎    @media (min-width: 560px) {
+‎      .modal-backdrop {
+‎        align-items: center;
+‎      }
+‎    }
+‎
+‎    .modal {
+‎      background: #ffffff;
+‎      width: 100%;
+‎      max-width: 480px;
+‎      border-radius: 20px;
+‎      padding: 18px;
+‎      max-height: 88vh;
+‎      overflow-y: auto;
+‎      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.3);
+‎    }
+‎
+‎    .modal-header {
+‎      display: flex;
+‎      align-items: center;
+‎      justify-content: space-between;
+‎      margin-bottom: 14px;
+‎      padding-bottom: 10px;
+‎      border-bottom: 1px solid #e2e8f0;
+‎    }
+‎
+‎    .modal-title {
+‎      font-size: 16px;
+‎      font-weight: 800;
+‎      margin: 0;
+‎      color: var(--navy);
+‎    }
+‎
+‎    .btn-close {
+‎      border: none;
+‎      background: var(--primary-light);
+‎      color: var(--navy);
+‎      width: 32px;
+‎      height: 32px;
+‎      border-radius: 10px;
+‎      font-size: 16px;
+‎      font-weight: 700;
+‎      cursor: pointer;
+‎    }
+‎
+‎    .field {
+‎      margin-bottom: 14px;
+‎    }
+‎
+‎    .field label {
+‎      display: flex;
+‎      justify-content: space-between;
+‎      font-size: 13px;
+‎      font-weight: 700;
+‎      margin-bottom: 6px;
+‎      color: var(--text);
+‎    }
+‎
+‎    .field input[type="text"],
+‎    .field select {
+‎      width: 100%;
+‎      padding: 10px 12px;
+‎      border-radius: 10px;
+‎      border: 1px solid #cbd5e1;
+‎      font-size: 14px;
+‎      background: #fff;
+‎      color: var(--text);
+‎    }
+‎
+‎    .field input[type="range"] {
+‎      width: 100%;
+‎      accent-color: var(--pink);
+‎    }
+‎
+‎    .hint {
+‎      font-size: 11px;
+‎      color: var(--text-muted);
+‎      margin-top: 4px;
+‎    }
+‎
+‎    .toggle-row {
+‎      display: flex;
+‎      align-items: center;
+‎      justify-content: space-between;
+‎      padding: 10px 12px;
+‎      background: var(--surface-soft);
+‎      border-radius: 12px;
+‎      margin-bottom: 14px;
+‎    }
+‎
+‎    .toggle-row span {
+‎      font-size: 13px;
+‎      font-weight: 700;
+‎      color: var(--navy);
+‎    }
+‎
+‎    .modal-footer {
+‎      display: flex;
+‎      gap: 8px;
+‎      margin-top: 16px;
+‎    }
+‎
+‎    .btn-test {
+‎      flex: 1;
+‎      padding: 11px;
+‎      border-radius: 12px;
+‎      border: 1px solid var(--sky);
+‎      background: var(--primary-light);
+‎      color: var(--navy);
+‎      font-size: 13px;
+‎      font-weight: 700;
+‎      cursor: pointer;
+‎    }
+‎
+‎    .btn-save {
+‎      flex: 1;
+‎      padding: 11px;
+‎      border-radius: 12px;
+‎      border: none;
+‎      background: linear-gradient(135deg, var(--navy), var(--pink));
+‎      color: #fff;
+‎      font-size: 13px;
+‎      font-weight: 700;
+‎      cursor: pointer;
+‎    }
+‎  </style>
+‎</head>
+‎<body>
+‎  <div class="app">
+‎    <header class="topbar">
+‎      <div class="brand">
+‎        <div class="brand-badge">🔔</div>
+‎        <div>
+‎          <h1 class="brand-title">Gacoan Self Service</h1>
+‎          <p class="brand-sub">Meja 1 – 100 • Siap iOS &amp; Android</p>
+‎        </div>
+‎      </div>
+‎      <button class="btn-settings" id="btnOpenSettings" type="button">⚙️ Pengaturan</button>
+‎    </header>
+‎
+‎    <section class="status-card" id="statusCard">
+‎      <div class="status-top">
+‎        <div style="flex: 1; min-width: 200px;">
+‎          <div class="status-label">
+‎            <span class="pulse-dot" id="pulseDot"></span>
+‎            <span id="statusState">SIAP MEMANGGIL</span>
+‎          </div>
+‎          <div class="status-number" id="statusNumber">Belum Ada Panggilan</div>
+‎          <p class="status-phrase" id="statusPhrase">Isi nama (opsional), lalu ketuk nomor meja di bawah</p>
+‎        </div>
+‎        <div class="status-actions">
+‎          <button class="btn-action btn-repeat" id="btnRepeat" type="button" disabled>🔁 Panggil Ulang</button>
+‎          <button class="btn-action btn-stop" id="btnStop" type="button" disabled>⏹ Stop</button>
+‎        </div>
+‎      </div>
+‎
+‎      <div class="history-row" id="historyRow" style="display: none;">
+‎        <span class="history-title">Terakhir:</span>
+‎        <div id="historyList" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
+‎      </div>
+‎    </section>
+‎
+‎    <!-- Pengumuman & Spesial -->
+‎    <section class="special-section">
+‎      <div class="section-header-row">
+‎        <span class="section-label">Pengumuman &amp; Spesial</span>
+‎        <button class="pick-audio-btn" type="button" onclick="document.getElementById('localAudioFile').click()">📁 Ganti Lagu MP3</button>
+‎        <input type="file" id="localAudioFile" accept="audio/*" style="display: none;" />
+‎      </div>
+‎      <div class="special-grid">
+‎        <button class="special-btn btn-himbauan" type="button" onclick="triggerAnnouncement('himbauan')">
+‎          <span class="icon">📢</span>
+‎          <span class="title">Himbauan</span>
+‎        </button>
+‎        <button class="special-btn btn-attention" type="button" onclick="triggerAnnouncement('attention')">
+‎          <span class="icon">⚠️</span>
+‎          <span class="title">Attention</span>
+‎        </button>
+‎        <button class="special-btn btn-nosmoking" type="button" onclick="triggerAnnouncement('nosmoking')">
+‎          <span class="icon">🚭</span>
+‎          <span class="title">Bebas Rokok</span>
+‎        </button>
+‎        <button class="special-btn btn-birthday" type="button" onclick="triggerBirthday()">
+‎          <span class="icon">🎂</span>
+‎          <span class="title">Birthday</span>
+‎        </button>
+‎      </div>
+‎
+‎      <div class="mod-subrow">
+‎        <span class="mod-sublabel">🎙️ Pengumuman Manager on Duty (MOD)</span>
+‎        <div class="mod-grid">
+‎          <button class="special-btn btn-mod" type="button" onclick="triggerModAnnouncement('nada')">
+‎            <span class="icon">👨🏻‍💼</span>
+‎            <span class="title">Bapak Evan</span>
+‎          </button>
+‎          <button class="special-btn btn-mod" type="button" onclick="triggerModAnnouncement('gopal')">
+‎            <span class="icon">👩🏻‍💼</span>
+‎            <span class="title">Ibu Nadia</span>
+‎          </button>
+‎          <button class="special-btn btn-mod" type="button" onclick="triggerModAnnouncement('amaludin')">
+‎            <span class="icon">👨🏻‍💼</span>
+‎            <span class="title">Bapak Dirvi</span>
+‎          </button>
+‎          <button class="special-btn btn-mod" type="button" onclick="triggerModAnnouncement('pebrian')">
+‎            <span class="icon">👨🏻‍💼</span>
+‎            <span class="title">Bapak Khaerul</span>
+‎          </button>
+‎        </div>
+‎      </div>
+‎    </section>
+‎
+‎    <!-- Controls: Nama Pelanggan, Cari Meja & Filter -->
+‎    <section class="controls">
+‎      <div class="input-wrapper">
+‎        <input
+‎          type="text"
+‎          id="customerName"
+‎          class="search-input"
+‎          placeholder="Nama pelanggan (opsional, misal: Aji)..."
+‎        />
+‎        <button id="clearNameBtn" class="clear-btn" type="button" title="Hapus nama">×</button>
+‎      </div>
+‎
+‎      <div class="auto-clear-row">
+‎        <label>
+‎          <input type="checkbox" id="autoClearCheck" checked style="accent-color: #E6007E;" />
+‎          Otomatis hapus nama setelah dipanggil
+‎        </label>
+‎      </div>
+‎
+‎      <div class="input-wrapper">
+‎        <input
+‎          type="number"
+‎          inputmode="numeric"
+‎          min="1"
+‎          max="100"
+‎          id="searchInput"
+‎          class="search-input"
+‎          placeholder="Cari cepat nomor meja (1 - 100)..."
+‎        />
+‎      </div>
+‎
+‎      <div class="tabs" id="rangeTabs">
+‎        <button class="tab-btn active" data-min="1" data-max="100" type="button">Semua (1–100)</button>
+‎        <button class="tab-btn" data-min="1" data-max="25" type="button">1–25</button>
+‎        <button class="tab-btn" data-min="26" data-max="50" type="button">26–50</button>
+‎        <button class="tab-btn" data-min="51" data-max="75" type="button">51–75</button>
+‎        <button class="tab-btn" data-min="76" data-max="100" type="button">76–100</button>
+‎      </div>
+‎    </section>
+‎
+‎    <main class="grid" id="tableGrid"></main>
+‎  </div>
+‎
+‎<!-- Settings Modal -->
+‎  <div class="modal-backdrop" id="settingsModal">
+‎    <div class="modal">
+‎      <div class="modal-header">
+‎        <h2 class="modal-title">⚙️ Pengaturan Suara &amp; Bel</h2>
+‎        <button class="btn-close" id="btnCloseSettings" type="button">✕</button>
+‎      </div>
+‎
+‎      <div class="toggle-row">
+‎        <span>🔔 Bunyi Bel "Ding-Dong" Pembuka</span>
+‎        <input type="checkbox" id="optChime" checked style="width: 20px; height: 20px; accent-color: #E6007E;" />
+‎      </div>
+‎
+‎      <div class="field">
+‎        <label for="optEngine">Mesin Suara</label>
+‎        <select id="optEngine">
+‎          <option value="auto">Otomatis (Suara Lokal + Cadangan Cloud)</option>
+‎          <option value="local">Suara Bawaan Perangkat (TTS Lokal)</option>
+‎          <option value="cloud">Suara Cloud Wanita Indonesia</option>
+‎        </select>
+‎      </div>
+‎
+‎      <div class="field">
+‎        <label for="optVoice">Karakter Suara Perangkat</label>
+‎        <select id="optVoice"></select>
+‎        <div class="hint">Otomatis memprioritaskan Google Bahasa Indonesia / Damayanti / Gadis.</div>
+‎      </div>
+‎
+‎      <div class="field">
+‎        <label for="optTemplate">Format Kalimat Panggilan</label>
+‎        <input type="text" id="optTemplate" value="Nomor meja, {terbilang}." />
+‎        <div class="hint">Gunakan <b>{terbilang}</b> (contoh: satu) atau <b>{nomor}</b> (contoh: 1). Jika nama diisi, otomatis ditambahkan "atas nama [Nama]".</div>
+‎      </div>
+‎
+‎      <div class="field">
+‎        <label for="optRate">
+‎          <span>Kecepatan Bicara</span>
+‎          <span id="rateVal">1.00x</span>
+‎        </label>
+‎        <input type="range" id="optRate" min="0.70" max="1.25" step="0.05" value="1.00" />
+‎      </div>
+‎
+‎      <div class="field">
+‎        <label for="optPitch">
+‎          <span>Nada Suara (Pitch)</span>
+‎          <span id="pitchVal">1.00</span>
+‎        </label>
+‎        <input type="range" id="optPitch" min="0.80" max="1.20" step="0.02" value="1.00" />
+‎      </div>
+‎
+‎      <div class="modal-footer">
+‎        <button class="btn-test" id="btnTestVoice" type="button">🔊 Tes Suara</button>
+‎        <button class="btn-save" id="btnSaveSettings" type="button">Simpan</button>
+‎      </div>
+‎    </div>
+‎  </div>
+‎
+‎  <script>
+‎    const ANNOUNCEMENTS = {
+‎      himbauan: {
+‎        title: "HIMBAUAN MEJA",
+‎        text: "Agar pesanan tidak tertukar, diharapkan duduk sesuai dengan nomor meja."
+‎      },
+‎      attention: {
+‎        title: "ATTENTION PELANGGAN",
+‎        text: "Mohon perhatian untuk pelanggan setia Mie Gacoan, untuk tidak membawa makanan dan minuman dari luar."
+‎      },
+‎      nosmoking: {
+‎        title: "AREA BEBAS ASAP ROKOK",
+‎        text: "Mohon maaf, demi kenyamanan bersama, area indoor dalam ruangan adalah Area Bebas Asap Rokok dan Vape."
+‎      }
+‎    };
+‎
+‎    const MOD_ANNOUNCEMENTS = {
+‎      nada: {
+‎        shortTitle: "MOD: Ibu Nada",
+‎        title: "MOD: IBU NADA RAMADHANI FAUZIAH",
+‎        phrase: "Perhatian kepada para pelanggan yang kami hormati, selamat datang di Mie Gacoan. Manager yang bertugas saat ini adalah Ibu Nada Ramadhani Fauziah.",
+‎        audioId: "modAudio_nada"
+‎      },
+‎      gopal: {
+‎        shortTitle: "MOD: Bpk. Gopal",
+‎        title: "MOD: BAPAK GOPAL ABDUL AZIS",
+‎        phrase: "Perhatian kepada para pelanggan yang kami hormati, selamat datang di Mie Gacoan. Manager yang bertugas saat ini adalah Bapak Gopal Abdul Azis.",
+‎        audioId: "modAudio_gopal"
+‎      },
+‎      amaludin: {
+‎        shortTitle: "MOD: Bpk. Amaludin",
+‎        title: "MOD: BAPAK AMALUDIN",
+‎        phrase: "Perhatian kepada para pelanggan yang kami hormati, selamat datang di Mie Gacoan. Manager yang bertugas saat ini adalah Bapak Amaludin.",
+‎        audioId: "modAudio_amaludin"
+‎      },
+‎      pebrian: {
+‎        shortTitle: "MOD: Bpk. Pebrian",
+‎        title: "MOD: BAPAK PEBRIAN",
+‎        phrase: "Perhatian kepada para pelanggan yang kami hormati, selamat datang di Mie Gacoan. Manager yang bertugas saat ini adalah Bapak Pebrian.",
+‎        audioId: "modAudio_pebrian"
+‎      }
+‎    };
+‎
+‎    // Konversi Angka 1 - 100 ke Terbilang Bahasa Indonesia
+‎    function terbilang(n) {
+‎      const satuan = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
+‎      if (n < 12) return satuan[n];
+‎      if (n < 20) return satuan[n - 10] + " belas";
+‎      if (n < 100) {
+‎        const puluh = Math.floor(n / 10);
+‎        const sisa = n % 10;
+‎        return satuan[puluh] + " puluh" + (sisa > 0 ? " " + satuan[sisa] : "");
+‎      }
+‎      if (n === 100) return "seratus";
+‎      return String(n);
+‎    }
+‎
+‎    // State & Config
+‎    const DEFAULT_CFG = {
+‎      chime: true,
+‎      engine: "auto",
+‎      voiceURI: "",
+‎      template: "Nomor meja, {terbilang}.",
+‎      rate: 1.00,
+‎      pitch: 1.00
+‎    };
+‎
+‎    let config = { ...DEFAULT_CFG };
+‎    try {
+‎      const saved = JSON.parse(localStorage.getItem("panggilan_meja_cfg_v2"));
+‎      if (saved) config = { ...DEFAULT_CFG, ...saved };
+‎    } catch (e) {}
+‎‎
+‎    let lastAction = null;
+‎    let history = [];
+‎    let currentRange = { min: 1, max: 100 };
+‎    let audioCtx = null;
+‎    let speakTimer = null;
+‎    let fallbackTimer = null;
+‎    let currentCloudAudio = null;
+‎    let currentSongName = "Jamrud - Selamat Ulang Tahun (Birthday Surprise)";
+‎
+‎    // Sistem Antrean (Queue) Panggilan
+‎    let callQueue = [];
+‎    let isProcessingQueue = false;
+‎    let activeCallId = 0;
+‎
+‎    // DOM Elements
+‎    const statusCard = document.getElementById("statusCard");
+‎    const tableGrid = document.getElementById("tableGrid");
+‎    const customerNameInput = document.getElementById("customerName");
+‎    const clearNameBtn = document.getElementById("clearNameBtn");
+‎    const autoClearCheck = document.getElementById("autoClearCheck");
+‎    const searchInput = document.getElementById("searchInput");
+‎    const rangeTabs = document.getElementById("rangeTabs");
+‎    const statusState = document.getElementById("statusState");
+‎    const statusNumber = document.getElementById("statusNumber");
+‎    const statusPhrase = document.getElementById("statusPhrase");
+‎    const pulseDot = document.getElementById("pulseDot");
+‎    const btnRepeat = document.getElementById("btnRepeat");
+‎    const btnStop = document.getElementById("btnStop");
+‎    const historyRow = document.getElementById("historyRow");
+‎    const historyList = document.getElementById("historyList");
+‎    const birthdayAudio = document.getElementById("birthdayAudio");
+‎    const localAudioFile = document.getElementById("localAudioFile");
+‎
+‎    // Settings Elements
+‎    const settingsModal = document.getElementById("settingsModal");
+‎    const optChime = document.getElementById("optChime");
+‎    const optEngine = document.getElementById("optEngine");
+‎    const optVoice = document.getElementById("optVoice");
+‎    const optTemplate = document.getElementById("optTemplate");
+‎    const optRate = document.getElementById("optRate");
+‎    const optPitch = document.getElementById("optPitch");
+‎    const rateVal = document.getElementById("rateVal");
+‎    const pitchVal = document.getElementById("pitchVal");
+‎
+‎    // Inisialisasi & Unlock Web Audio API (Wajib untuk Safari iOS & Chrome Android)
+‎    function ensureAudioContext() {
+‎      if (!audioCtx) {
+‎        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+‎        if (AudioContextClass) audioCtx = new AudioContextClass();
+‎      }
+‎      if (audioCtx && audioCtx.state === "suspended") {
+‎        audioCtx.resume().catch(() => {});
+‎      }
+‎      return audioCtx;
+‎    }
+‎
+‎    document.addEventListener("touchstart", ensureAudioContext, { passive: true, once: true });
+‎    document.addEventListener("click", ensureAudioContext, { once: true });
+‎
+‎    // Bel Ding-Dong Klasik (G5 -> E5)
+‎    function playDingDong() {
+‎      const ctx = ensureAudioContext();
+‎      if (!ctx) return;
+‎
+‎      const now = ctx.currentTime;
+‎
+‎      function triggerBellTone(freq, startTime, duration) {
+‎        const oscMain = ctx.createOscillator();
+‎        const oscOver = ctx.createOscillator();
+‎        const gain = ctx.createGain();
+‎
+‎        oscMain.type = "triangle";
+‎        oscMain.frequency.setValueAtTime(freq, startTime);
+‎
+‎        oscOver.type = "sine";
+‎        oscOver.frequency.setValueAtTime(freq * 2, startTime);
+‎
+‎        const overGain = ctx.createGain();
+‎        overGain.gain.setValueAtTime(0.18, startTime);
+‎        overGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration * 0.6);
+‎
+‎        gain.gain.setValueAtTime(0.001, startTime);
+‎        gain.gain.linearRampToValueAtTime(0.55, startTime + 0.015);
+‎        gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+‎
+‎        oscMain.connect(gain);
+‎        oscOver.connect(overGain);
+‎        overGain.connect(gain);
+‎        gain.connect(ctx.destination);
+‎
+‎        oscMain.start(startTime);
+‎        oscOver.start(startTime);
+‎        oscMain.stop(startTime + duration);
+‎        oscOver.stop(startTime + duration);
+‎      }
+‎
+‎      triggerBellTone(784.0, now, 1.3);
+‎      triggerBellTone(659.25, now + 0.28, 1.5);
+‎    }
+‎
+‎    // Daftar & Seleksi Suara Wanita Indonesia Terbaik
+‎    let availableVoices = [];
+‎
+‎    function loadVoices() {
+‎      if (!("speechSynthesis" in window)) return;
+‎      const all = window.speechSynthesis.getVoices() || [];
+‎      if (!all.length) return;
+‎
+‎      const scored = all.map((v) => {
+‎        const name = (v.name || "").toLowerCase();
+‎        const lang = (v.lang || "").toLowerCase();
+‎        let score = 0;
+‎        if (lang.includes("id")) score += 50;
+‎        if (name.includes("indonesia")) score += 30;
+‎        if (name.includes("google")) score += 25;
+‎        if (name.includes("damayanti") || name.includes("gadis")) score += 25;
+‎        if (name.includes("ardi") || name.includes("male") || name.includes("pria")) score -= 40;
+‎        return { voice: v, score };
+‎      });
+‎
+‎      scored.sort((a, b) => b.score - a.score);
+‎      availableVoices = scored.map((s) => s.voice);
+‎
+‎      optVoice.innerHTML = "";
+‎      const autoOpt = document.createElement("option");
+‎      autoOpt.value = "";
+‎      autoOpt.textContent = "Otomatis Terbaik (Wanita Indonesia)";
+‎      optVoice.appendChild(autoOpt);
+‎
+‎      availableVoices.forEach((v) => {
+‎        const opt = document.createElement("option");
+‎        opt.value = v.voiceURI;
+‎        opt.textContent = `${v.name} (${v.lang})`;
+‎        if (v.voiceURI === config.voiceURI) opt.selected = true;
+‎        optVoice.appendChild(opt);
+‎      });
+‎    }
+‎
+‎    if ("speechSynthesis" in window) {
+‎      loadVoices();
+‎      window.speechSynthesis.onvoiceschanged = loadVoices;
+‎    }
+‎
+‎    function getSelectedIndonesianVoice() {
+‎      if (!availableVoices.length) loadVoices();
+‎      if (config.voiceURI) {
+‎        const exact = availableVoices.find((v) => v.voiceURI === config.voiceURI);
+‎        if (exact) return exact;
+‎      }
+‎      return availableVoices.find((v) => (v.lang || "").toLowerCase().includes("id")) || availableVoices[0] || null;
+‎    }
+‎
+‎    function formatQueueBadge() {
+‎      if (!callQueue.length) return "";
+‎      const preview = callQueue
+‎        .slice(0, 3)
+‎        .map((q) => (q.type === "table" ? `Meja ${q.num}` : q.title))
+‎        .join(", ");
+‎      const extra = callQueue.length > 3 ? ` +${callQueue.length - 3}` : "";
+‎      return ` • ANTREAN (${callQueue.length}: ${preview}${extra})`;
+‎    }
+‎
+‎    function setSpeakingUI(isSpeaking, labelText) {
+‎      if (isSpeaking) {
+‎        pulseDot.classList.add("speaking");
+‎        statusState.textContent = (labelText || "MEMANGGIL...") + formatQueueBadge();
+‎        btnStop.disabled = false;
+‎      } else {
+‎        pulseDot.classList.remove("speaking");
+‎        statusState.textContent = "SIAP MEMANGGIL";
+‎        btnStop.disabled = true;
+‎      }
+‎    }
+‎
+‎    function stopCurrentPlaybackOnly() {
+‎      activeCallId++;
+‎      clearTimeout(speakTimer);
+‎      clearTimeout(fallbackTimer);
+‎      if ("speechSynthesis" in window) {
+‎        try { window.speechSynthesis.cancel(); } catch (e) {}
+‎      }
+‎      if (currentCloudAudio) {
+‎        try {
+‎          currentCloudAudio.pause();
+‎          currentCloudAudio.currentTime = 0;
+‎        } catch (e) {}
+‎        currentCloudAudio = null;
+‎      }
+‎      Object.values(MOD_ANNOUNCEMENTS).forEach((m) => {
+‎        const el = document.getElementById(m.audioId);
+‎        if (el) {
+‎          try {
+‎            el.pause();
+‎            el.currentTime = 0;
+‎          } catch (e) {}
+‎        }
+‎      });
+‎      if (birthdayAudio) {
+‎        try {
+‎          birthdayAudio.pause();
+‎          birthdayAudio.currentTime = 0;
+‎        } catch (e) {}
+‎      }
+‎    }
+‎
+‎    function stopAllAudio() {
+‎      callQueue = [];
+‎      isProcessingQueue = false;
+‎      stopCurrentPlaybackOnly();
+‎      renderGrid();
+‎      setSpeakingUI(false);
+‎    }
+‎
+‎    function playCloudTTS(text, callId, onComplete) {
+‎      const encoded = encodeURIComponent(text);
+‎      const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=${encoded}`;
+‎      const audio = new Audio(url);
+‎      currentCloudAudio = audio;
+‎      audio.playbackRate = Math.min(Math.max(Number(config.rate) || 1.0, 0.75), 1.25);
+‎
+‎      let finished = false;
+‎      const done = () => {
+‎        if (finished) return;
+‎        finished = true;
+‎        currentCloudAudio = null;
+‎        if (callId === activeCallId && onComplete) onComplete();
+‎      };
+‎
+‎      audio.onplay = () => {
+‎        if (callId === activeCallId) setSpeakingUI(true, "MEMANGGIL...");
+‎      };
+‎      audio.onended = done;
+‎      audio.onerror = done;
+‎      audio.play().catch(done);
+‎    }
+‎
+‎    function speakAnnouncement(text, callId, onComplete) {
+‎      clearTimeout(fallbackTimer);
+‎
+‎      let finished = false;
+‎      const done = () => {
+‎        if (finished) return;
+‎        finished = true;
+‎        clearTimeout(fallbackTimer);
+‎        if (callId === activeCallId && onComplete) onComplete();
+‎      };
+‎
+‎      if (config.engine === "cloud") {
+‎        playCloudTTS(text, callId, done);
+‎        return;
+‎      }
+‎
+‎      if (!("speechSynthesis" in window)) {
+‎        if (config.engine === "auto") playCloudTTS(text, callId, done);
+‎        else done();
+‎        return;
+‎      }
+‎
+‎      try {
+‎        window.speechSynthesis.cancel();
+‎        const utter = new SpeechSynthesisUtterance(text);
+‎        window._activeUtterance = utter;
+‎
+‎        const voice = getSelectedIndonesianVoice();
+‎        if (voice) utter.voice = voice;
+‎        utter.lang = "id-ID";
+‎        utter.rate = Number(config.rate) || 1.0;
+‎        utter.pitch = Number(config.pitch) || 1.0;
+‎
+‎        let started = false;
+‎        utter.onstart = () => {
+‎          if (callId !== activeCallId) return;
+‎          started = true;
+‎          clearTimeout(fallbackTimer);
+‎          setSpeakingUI(true, "MEMANGGIL...");
+‎        };
+‎        utter.onend = done;
+‎        utter.onerror = () => {
+‎          clearTimeout(fallbackTimer);
+‎          if (callId !== activeCallId) return;
+‎          if (config.engine === "auto" && !started) {
+‎            playCloudTTS(text, callId, done);
+‎          } else {
+‎            done();
+‎          }
+‎        };
+‎
+‎        window.speechSynthesis.speak(utter);
+‎
+‎        if (config.engine === "auto") {
+‎          fallbackTimer = setTimeout(() => {
+‎            if (callId !== activeCallId) return;
+‎            if (!started && !window.speechSynthesis.speaking) {
+‎              try { window.speechSynthesis.cancel(); } catch (e) {}
+‎              playCloudTTS(text, callId, done);
+‎            }
+‎          }, 900);
+‎        }
+‎      } catch (e) {
+‎        if (config.engine === "auto") playCloudTTS(text, callId, done);
+‎        else done();
+‎      }
+‎    }
+‎
+‎    function buildPhrase(num, customerName = "") {
+‎      const tpl = (config.template || "Nomor meja, {terbilang}.").trim();
+‎      let base = tpl
+‎        .replace(/\{terbilang\}/gi, terbilang(num))
+‎        .replace(/\{nomor\}/gi, String(num));
+‎
+‎      if (customerName) {
+‎        base = base.replace(/[.!?]+$/, "") + `, atas nama ${customerName}.`;
+‎      }
+‎      return base;
+‎    }
+‎
+‎    // Pemroses Antrean Panggilan Berurutan
+‎    function enqueueCall(item) {
+‎      callQueue.push(item);
+‎      renderGrid();
+‎      if (isProcessingQueue) {
+‎        // Perbarui badge antrean pada status bar saat ini
+‎        const currentLabel = statusState.textContent.split(" • ANTREAN")[0];
+‎        statusState.textContent = currentLabel + formatQueueBadge();
+‎      } else {
+‎        processNextInQueue();
+‎      }
+‎    }
+‎
+‎    function processNextInQueue() {
+‎      if (callQueue.length === 0) {
+‎        isProcessingQueue = false;
+‎        renderGrid();
+‎        setSpeakingUI(false);
+‎        return;
+‎      }
+‎
+‎      isProcessingQueue = true;
+‎      const item = callQueue.shift();
+‎      const callId = ++activeCallId;
+‎
+‎      const finishAndNext = () => {
+‎        if (callId !== activeCallId) return;
+‎        setTimeout(() => {
+‎          if (callId === activeCallId) processNextInQueue();
+‎        }, 300);
+‎      };
+‎
+‎      if (item.type === "table") {
+‎        lastAction = { type: "table", num: item.num, name: item.name };
+‎        const phrase = buildPhrase(item.num, item.name);
+‎
+‎        statusCard.classList.remove("birthday-mode");
+‎        statusNumber.textContent = item.name
+‎          ? `NOMOR MEJA ${item.num} • ${item.name.toUpperCase()}`
+‎          : `NOMOR MEJA ${item.num}`;
+‎        statusPhrase.textContent = `"${phrase}"`;
+‎        btnRepeat.disabled = false;
+‎
+‎        history = [
+‎          { num: item.num, name: item.name },
+‎          ...history.filter((x) => !(x.num === item.num && x.name === item.name))
+‎        ].slice(0, 6);
+‎        renderHistory();
+‎        renderGrid();
+‎
+‎        setSpeakingUI(true, config.chime ? "BEL DING-DONG..." : "MEMANGGIL...");
+‎
+‎        if (config.chime) {
+‎          playDingDong();
+‎          speakTimer = setTimeout(() => {
+‎            if (callId === activeCallId) {
+‎              speakAnnouncement(phrase, callId, finishAndNext);
+‎            }
+‎          }, 730);
+‎        } else {
+‎          speakAnnouncement(phrase, callId, finishAndNext);
+‎        }
+‎      } else if (ANNOUNCEMENTS[item.type]) {
+‎        const ann = ANNOUNCEMENTS[item.type];
+‎        lastAction = { type: item.type };
+‎‎        statusCard.classList.remove("birthday-mode");
+‎        statusNumber.textContent = ann.title;
+‎        statusPhrase.textContent = `"${ann.text}"`;
+‎        btnRepeat.disabled = false;
+‎
+‎        renderGrid();
+‎        setSpeakingUI(true, config.chime ? "BEL DING-DONG..." : "PENGUMUMAN...");
+‎
+‎        if (config.chime) {
+‎          playDingDong();
+‎          speakTimer = setTimeout(() => {
+‎            if (callId === activeCallId) {
+‎              speakAnnouncement(ann.text, callId, finishAndNext);
+‎            }
+‎          }, 730);
+‎        } else {
+‎          speakAnnouncement(ann.text, callId, finishAndNext);
+‎        }
+‎      } else if (item.type === "mod" && MOD_ANNOUNCEMENTS[item.modKey]) {
+‎        const mod = MOD_ANNOUNCEMENTS[item.modKey];
+‎        const modEl = document.getElementById(mod.audioId);
+‎        lastAction = { type: "mod", modKey: item.modKey };
+‎
+‎        statusCard.classList.remove("birthday-mode");
+‎        statusNumber.textContent = mod.title;
+‎        statusPhrase.textContent = `"${mod.phrase}"`;
+‎        btnRepeat.disabled = false;
+‎
+‎        renderGrid();
+‎        setSpeakingUI(true, "PENGUMUMAN MOD...");
+‎
+‎        if (modEl) {
+‎          modEl.currentTime = 0;
+‎          modEl.onended = finishAndNext;
+‎          modEl.onerror = finishAndNext;
+‎          modEl.play().catch(() => {
+‎            statusPhrase.textContent = "Gagal memutar otomatis — ketuk tombol 🔁 Panggil Ulang untuk memulai.";
+‎            finishAndNext();
+‎          });
+‎        } else {
+‎          finishAndNext();
+‎        }
+‎      } else if (item.type === "birthday") {
+‎        lastAction = { type: "birthday" };
+‎
+‎        statusCard.classList.add("birthday-mode");
+‎        statusNumber.textContent = "🎂 BIRTHDAY SURPRISE!";
+‎        statusPhrase.textContent = `Memutar: ${currentSongName} 🎉`;
+‎        btnRepeat.disabled = false;
+‎
+‎        renderGrid();
+‎        setSpeakingUI(true, "MEMUTAR LAGU ULANG TAHUN...");
+‎
+‎        birthdayAudio.currentTime = 0;
+‎        birthdayAudio.onended = finishAndNext;
+‎        birthdayAudio.onerror = finishAndNext;
+‎
+‎        birthdayAudio.play().catch(() => {
+‎          statusPhrase.textContent = "Gagal memutar otomatis — ketuk tombol 🔁 Panggil Ulang untuk memulai.";
+‎          finishAndNext();
+‎        });
+‎      }
+‎    }
+‎
+‎    function callTable(num, customName = null, fromHistoryOrRepeat = false) {
+‎      const rawName = customName !== null ? customName : customerNameInput.value.trim();
+‎
+‎      if (!fromHistoryOrRepeat && rawName && autoClearCheck.checked) {
+‎        clearName(false);
+‎      }
+‎
+‎      enqueueCall({ type: "table", num, name: rawName });
+‎    }
+‎
+‎    function triggerAnnouncement(key) {
+‎      const item = ANNOUNCEMENTS[key];
+‎      if (!item) return;
+‎      enqueueCall({ type: key, title: item.title });
+‎    }
+‎
+‎    function triggerModAnnouncement(modKey) {
+‎      const mod = MOD_ANNOUNCEMENTS[modKey];
+‎      if (!mod) return;
+‎      enqueueCall({ type: "mod", modKey, title: mod.shortTitle });
+‎    }
+‎
+‎    function triggerBirthday() {
+‎      enqueueCall({ type: "birthday", title: "Birthday" });
+‎    }
+‎
+‎    localAudioFile.addEventListener("change", (e) => {
+‎      const file = e.target.files[0];
+‎      if (!file) return;
+‎      birthdayAudio.src = URL.createObjectURL(file);
+‎      currentSongName = file.name.replace(/\.[^/.]+$/, "");
+‎      triggerBirthday();
+‎    });
+‎
+‎    function renderHistory() {
+‎      if (!history.length) {
+‎        historyRow.style.display = "none";
+‎        return;
+‎      }
+‎      historyRow.style.display = "flex";
+‎      historyList.innerHTML = "";
+‎      history.forEach((item) => {
+‎        const chip = document.createElement("button");
+‎        chip.type = "button";
+‎        chip.className = "history-chip";
+‎        chip.textContent = item.name ? `Meja ${item.num} (${item.name})` : `Meja ${item.num}`;
+‎        chip.onclick = () => callTable(item.num, item.name, true);
+‎        historyList.appendChild(chip);
+‎      });
+‎    }
+‎
+‎    function renderGrid() {
+‎      const q = searchInput.value.trim();
+‎      tableGrid.innerHTML = "";
+‎
+‎      for (let i = 1; i <= 100; i++) {
+‎        if (q) {
+‎          if (!String(i).includes(q)) continue;
+‎        } else {
+‎          if (i < currentRange.min || i > currentRange.max) continue;
+‎        }
+‎
+‎        const isActive = lastAction && lastAction.type === "table" && lastAction.num === i;
+‎        const queuePos = callQueue.findIndex((item) => item.type === "table" && item.num === i);
+‎        const isQueued = queuePos !== -1;
+‎
+‎        const btn = document.createElement("button");
+‎        btn.type = "button";
+‎        btn.className = "table-btn" + (isActive ? " active" : "");
+‎        btn.dataset.num = String(i);
+‎
+‎        const lblText = isQueued ? `Antre #${queuePos + 1}` : "Meja";
+‎        btn.innerHTML = `<span class="lbl">${lblText}</span><span class="num">${i}</span>`;
+‎        if (isQueued && !isActive) {
+‎          btn.style.borderColor = "#E6007E";
+‎          btn.style.background = "#fdf2f8";
+‎        }
+‎        btn.onclick = () => callTable(i);
+‎        tableGrid.appendChild(btn);
+‎      }
+‎    }
+‎
+‎    function toggleClearBtn() {
+‎      clearNameBtn.classList.toggle("visible", customerNameInput.value.length > 0);
+‎    }
+‎
+‎    function clearName(shouldFocus = true) {
+‎      customerNameInput.value = "";
+‎      toggleClearBtn();
+‎      if (shouldFocus) customerNameInput.focus();
+‎    }
+‎
+‎    customerNameInput.addEventListener("input", toggleClearBtn);
+‎    clearNameBtn.addEventListener("click", () => clearName(true));
+‎
+‎    // Event Listeners
+‎    rangeTabs.addEventListener("click", (e) => {
+‎      const btn = e.target.closest(".tab-btn");
+‎      if (!btn) return;
+‎      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+‎      btn.classList.add("active");
+‎      searchInput.value = "";
+‎      currentRange = {
+‎        min: Number(btn.dataset.min),
+‎        max: Number(btn.dataset.max)
+‎      };
+‎      renderGrid();
+‎    });
+‎
+‎    searchInput.addEventListener("input", renderGrid);
+‎
+‎    btnRepeat.addEventListener("click", () => {
+‎      if (!lastAction) return;
+‎      if (lastAction.type === "table") {
+‎        callTable(lastAction.num, lastAction.name, true);
+‎      } else if (ANNOUNCEMENTS[lastAction.type]) {
+‎        triggerAnnouncement(lastAction.type);
+‎      } else if (lastAction.type === "mod") {
+‎        triggerModAnnouncement(lastAction.modKey);
+‎      } else if (lastAction.type === "birthday") {
+‎        triggerBirthday();
+‎      }
+‎    });
+‎
+‎    btnStop.addEventListener("click", stopAllAudio);
+‎
+‎    // Settings Modal Handlers
+‎    function syncSettingsUI() {
+‎      optChime.checked = config.chime;
+‎      optEngine.value = config.engine;
+‎      optVoice.value = config.voiceURI || "";
+‎      optTemplate.value = config.template;
+‎      optRate.value = config.rate;
+‎      optPitch.value = config.pitch;
+‎      rateVal.textContent = Number(config.rate).toFixed(2) + "x";
+‎      pitchVal.textContent = Number(config.pitch).toFixed(2);
+‎    }
+‎
+‎    function readSettingsFromUI() {
+‎      return {
+‎        chime: optChime.checked,
+‎        engine: optEngine.value,
+‎        voiceURI: optVoice.value,
+‎        template: optTemplate.value.trim() || "Nomor meja, {terbilang}.",
+‎        rate: parseFloat(optRate.value) || 1.0,
+‎        pitch: parseFloat(optPitch.value) || 1.0
+‎      };
+‎    }
+‎
+‎    optRate.addEventListener("input", () => {
+‎      rateVal.textContent = parseFloat(optRate.value).toFixed(2) + "x";
+‎    });
+‎
+‎    optPitch.addEventListener("input", () => {
+‎      pitchVal.textContent = parseFloat(optPitch.value).toFixed(2);
+‎    });
+‎
+‎    document.getElementById("btnOpenSettings").addEventListener("click", () => {
+‎      loadVoices();
+‎      syncSettingsUI();
+‎      settingsModal.classList.add("open");
+‎    });
+‎
+‎    document.getElementById("btnCloseSettings").addEventListener("click", () => {
+‎      settingsModal.classList.remove("open");
+‎    });
+‎
+‎    settingsModal.addEventListener("click", (e) => {
+‎      if (e.target === settingsModal) settingsModal.classList.remove("open");
+‎    });
+‎
+‎    document.getElementById("btnTestVoice").addEventListener("click", () => {
+‎      const prev = { ...config };
+‎      config = readSettingsFromUI();
+‎      stopAllAudio();
+‎      const callId = ++activeCallId;
+‎      const sampleName = customerNameInput.value.trim();
+‎      const samplePhrase = buildPhrase(1, sampleName);
+‎      if (config.chime) {
+‎        playDingDong();
+‎        speakTimer = setTimeout(() => {
+‎          if (callId === activeCallId) speakAnnouncement(samplePhrase, callId, null);
+‎        }, 730);
+‎      } else {
+‎        speakAnnouncement(samplePhrase, callId, null);
+‎      }
+‎      config = prev;
+‎    });
+‎
+‎    document.getElementById("btnSaveSettings").addEventListener("click", () => {
+‎      config = readSettingsFromUI();
+‎      try {
+‎        localStorage.setItem("panggilan_meja_cfg_v2", JSON.stringify(config));
+‎      } catch (e) {}
+‎      settingsModal.classList.remove("open");
+‎    });
+‎
+‎    // Initial Render
+‎    renderGrid();
+‎  </script>
+‎</body>
+‎</html>
+‎
