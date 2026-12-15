@@ -1,0 +1,347 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gacoan Self Service</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fa;color:#18374a;font-family:Arial,sans-serif}
+header{background:white;padding:20px 12px;text-align:center;border-bottom:1px solid #ddd}
+header h2{margin:0;color:#087da5;font-size:25px}
+header span{color:#df2186}
+header small{color:#777}
+main{max-width:850px;margin:auto;padding:16px}
+.panel{background:white;border-radius:17px;padding:17px;margin-bottom:15px;box-shadow:0 3px 12px #0000000c}
+.status{text-align:center;background:linear-gradient(120deg,#e5f8ff,#fff0f8)}
+.status small{font-weight:bold;color:#1684a6}
+#last{font-size:34px;font-weight:bold;color:#087da5;margin:12px}
+#status{font-size:14px;color:#64748b}
+input,select,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #d5dce2}
+input:not([type=checkbox]):not([type=range]):not([type=file]),select{width:100%;margin:6px 0}
+button{cursor:pointer;background:#087da5;color:white;border:0;font-weight:bold}
+button:active{opacity:.75}
+.buttons{display:flex;gap:8px;margin-top:10px}
+.buttons button{flex:1}
+.pink{background:#d92586}
+.dark{background:#334155}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.meja{height:86px;background:white;color:#087da5;border:2px solid #1596bb;font-size:27px;font-weight:bold;position:relative}
+.meja small{position:absolute;top:5px;left:7px;font-size:10px;color:#64748b}
+.meja.active{background:#dff7ff;border-color:#d92586}
+.meja.hidden{display:none}
+.section-title{font-weight:bold;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips button{font-size:12px;padding:11px}
+label{font-size:13px;color:#536575}
+.range{display:flex;gap:10px;align-items:center}
+.range input{flex:1}
+#history div{padding:8px;border-bottom:1px solid #eee;font-size:13px}
+footer{text-align:center;color:#94a3b8;padding:20px;font-size:12px}
+small.note{color:#777}
+@media(min-width:600px){
+.grid{grid-template-columns:repeat(5,1fr)}
+.meja{height:95px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h2>📢 GACOAN <span>SELF SERVICE</span></h2>
+<small>TABLE CALLING SYSTEM • MEJA 1–100</small>
+</header>
+
+<main>
+
+<div class="panel status">
+<small>GACOAN SELF SERVICE</small>
+<div id="last">BELUM ADA PANGGILAN</div>
+<div id="status">Silakan pilih nomor meja</div>
+</div>
+
+<div class="panel">
+<div class="section-title">👤 Data Pelanggan</div>
+<input id="nama" placeholder="Masukkan nama pelanggan (opsional)">
+<label><input type="checkbox" id="hapusNama" checked> Hapus nama setelah dipanggil</label>
+<div class="buttons">
+<button onclick="ulang()">🔁 PANGGIL ULANG</button>
+<button class="dark" onclick="stopSuara()">⏹ STOP</button>
+</div>
+</div>
+
+<div class="panel">
+<div class="section-title">🔎 Cari Nomor Meja</div>
+<input id="cari" type="number" min="1" max="100" placeholder="Cari nomor meja..." oninput="filterMeja()">
+<div class="chips">
+<button onclick="rentang(1,100)">SEMUA</button>
+<button onclick="rentang(1,25)">1–25</button>
+<button onclick="rentang(26,50)">26–50</button>
+<button onclick="rentang(51,75)">51–75</button>
+<button onclick="rentang(76,100)">76–100</button>
+</div>
+</div>
+
+<div class="panel">
+<div class="section-title">📋 PILIH NOMOR MEJA</div>
+<div class="grid" id="grid"></div>
+</div>
+
+<div class="panel">
+<div class="section-title">📢 PENGUMUMAN</div>
+<div class="chips">
+<button onclick="umum('Mohon perhatian seluruh pelanggan. Terima kasih.')">HIMBAUAN</button>
+<button onclick="umum('Attention please. Mohon perhatian seluruh pelanggan.')">ATTENTION</button>
+<button onclick="umum('Mohon tidak merokok di area restoran. Terima kasih.')">BEBAS ROKOK</button>
+<button onclick="umum('Selamat ulang tahun. Semoga hari Anda menyenangkan.')">BIRTHDAY</button>
+</div>
+<br>
+<div class="section-title">🎙️ MANAGER ON DUTY</div>
+<div class="chips">
+<button onclick="umum('Manager on duty dipersilakan.')">PANGGIL MOD</button>
+<button onclick="umum('Kepada seluruh karyawan, mohon perhatian.')">PENGUMUMAN STAFF</button>
+</div>
+</div>
+
+<div class="panel">
+<div class="section-title">⚙️ PENGATURAN SUARA</div>
+
+<label>Pilih Karakter Suara</label>
+<select id="voice">
+<option value="">Memuat suara...</option>
+</select>
+
+<label>Format Kalimat Panggilan</label>
+<input id="format" value="Nomor meja {terbilang}, atas nama {nama}, silakan menuju meja pengambilan pesanan.">
+
+<small class="note">Variabel: {nomor}, {terbilang}, {nama}</small>
+<br><br>
+
+<label>Kecepatan Bicara</label>
+<div class="range">
+<input type="range" id="rate" min="0.6" max="1.5" step="0.1" value="1">
+<span id="rateVal">1.0x</span>
+</div>
+
+<label>Nada Suara</label>
+<div class="range">
+<input type="range" id="pitch" min="0.5" max="2" step="0.1" value="1">
+<span id="pitchVal">1.0</span>
+</div>
+
+<br>
+<label>Upload Audio Bel MP3</label>
+<input type="file" id="mp3" accept="audio/mpeg,audio/mp3,audio/*">
+
+<div class="buttons">
+<button onclick="tesSuara()">🔊 TES SUARA</button>
+<button class="pink" onclick="simpan()">SIMPAN SETTING</button>
+</div>
+</div>
+
+<div class="panel">
+<div class="section-title">📜 RIWAYAT PANGGILAN</div>
+<div id="history">Belum ada riwayat.</div>
+</div>
+
+</main>
+
+<footer>
+GACOAN SELF SERVICE • TABLE CALLING SYSTEM
+</footer>
+
+<script>
+let voices=[];
+let terakhir=null;
+let audio=null;
+let riwayat=[];
+
+const grid=document.getElementById("grid");
+
+for(let i=1;i<=100;i++){
+ let b=document.createElement("button");
+ b.className="meja";
+ b.dataset.nomor=i;
+ b.innerHTML="<small>SIAP ▶</small>"+i;
+ b.onclick=()=>panggil(i,b);
+ grid.appendChild(b);
+}
+
+function isiSuara(){
+ const v=document.getElementById("voice");
+ voices=speechSynthesis.getVoices();
+ v.innerHTML="";
+
+ if(!voices.length){
+  v.innerHTML='<option value="">Suara belum tersedia</option>';
+  return;
+ }
+
+ voices.forEach((s,i)=>{
+  let o=document.createElement("option");
+  o.value=i;
+  o.textContent=s.name+" ("+s.lang+")";
+  v.appendChild(o);
+ });
+
+ let id=voices.findIndex(x=>x.lang.toLowerCase().includes("id"));
+ if(id>=0)v.value=id;
+}
+
+if("speechSynthesis" in window){
+ isiSuara();
+ speechSynthesis.onvoiceschanged=isiSuara;
+}else{
+ document.getElementById("voice").innerHTML=
+ '<option>Browser tidak mendukung suara</option>';
+}
+
+function terbilang(n){
+ const a=["nol","satu","dua","tiga","empat","lima","enam","tujuh","delapan","sembilan"];
+ if(n<10)return a[n];
+ if(n<12)return n===10?"sepuluh":"sebelas";
+ if(n<20)return terbilang(n-10)+" belas";
+ if(n<100)return terbilang(Math.floor(n/10))+" puluh "+(n%10?terbilang(n%10):"");
+ return "seratus";
+}
+
+function bicara(teks){
+ if(!("speechSynthesis" in window)){
+  alert("Browser tidak mendukung suara");
+  return;
+ }
+ speechSynthesis.cancel();
+
+ let s=new SpeechSynthesisUtterance(teks);
+ let index=document.getElementById("voice").value;
+
+ if(voices[index])s.voice=voices[index];
+
+ s.lang=voices[index]?.lang||"id-ID";
+ s.rate=Number(document.getElementById("rate").value);
+ s.pitch=Number(document.getElementById("pitch").value);
+
+ speechSynthesis.speak(s);
+}
+
+function panggil(n,btn){
+ let nama=document.getElementById("nama").value.trim();
+ terakhir={nomor:n,nama:nama};
+
+ let format=document.getElementById("format").value;
+ let teks=format
+ .replaceAll("{nomor}",n)
+ .replaceAll("{terbilang}",terbilang(n))
+ .replaceAll("{nama}",nama);
+
+ if(!nama){
+  teks=teks.replace(/,?\s*atas nama\s*,?/gi,"");
+ }
+
+ document.getElementById("last").innerText="MEJA "+n;
+ document.getElementById("status").innerText=
+ nama?"Atas nama "+nama:"Pelanggan meja "+n+" dipanggil";
+
+ document.querySelectorAll(".meja").forEach(x=>x.classList.remove("active"));
+ btn.classList.add("active");
+
+ riwayat.unshift("Meja "+n+(nama?" • "+nama:""));
+ riwayat=riwayat.slice(0,10);
+
+ document.getElementById("history").innerHTML=
+ riwayat.map(x=>"<div>"+x+"</div>").join("");
+
+ if(audio){
+  audio.currentTime=0;
+  audio.play().catch(()=>{});
+ }
+
+ bicara(teks);
+
+ if(document.getElementById("hapusNama").checked){
+  document.getElementById("nama").value="";
+ }
+}
+
+function ulang(){
+ if(!terakhir)return alert("Belum ada panggilan");
+ let b=document.querySelector('[data-nomor="'+terakhir.nomor+'"]');
+ panggil(terakhir.nomor,b);
+}
+
+function stopSuara(){
+ speechSynthesis.cancel();
+ if(audio){
+  audio.pause();
+  audio.currentTime=0;
+ }
+ document.getElementById("status").innerText="Panggilan dihentikan";
+}
+
+function umum(teks){
+ document.getElementById("last").innerText="PENGUMUMAN";
+ document.getElementById("status").innerText=teks;
+ bicara(teks);
+}
+
+function tesSuara(){
+ bicara("Selamat datang di Gacoan Self Service. Sistem pemanggil meja siap digunakan.");
+}
+
+function rentang(a,b){
+ document.getElementById("cari").value="";
+ document.querySelectorAll(".meja").forEach(x=>{
+  let n=Number(x.dataset.nomor);
+  x.classList.toggle("hidden",n<a||n>b);
+ });
+}
+
+function filterMeja(){
+ let v=document.getElementById("cari").value;
+ document.querySelectorAll(".meja").forEach(x=>{
+  x.classList.toggle("hidden",v!==""&&!x.dataset.nomor.includes(v));
+ });
+}
+
+document.getElementById("rate").oninput=e=>{
+ document.getElementById("rateVal").innerText=e.target.value+"x";
+};
+
+document.getElementById("pitch").oninput=e=>{
+ document.getElementById("pitchVal").innerText=e.target.value;
+};
+
+document.getElementById("mp3").onchange=e=>{
+ if(audio){
+  URL.revokeObjectURL(audio.src);
+  audio=null;
+ }
+ if(e.target.files[0]){
+  audio=new Audio(URL.createObjectURL(e.target.files[0]));
+ }
+};
+
+function simpan(){
+ localStorage.setItem("gacoanFormat",document.getElementById("format").value);
+ localStorage.setItem("gacoanRate",document.getElementById("rate").value);
+ localStorage.setItem("gacoanPitch",document.getElementById("pitch").value);
+ alert("Pengaturan berhasil disimpan di perangkat ini.");
+}
+
+document.getElementById("format").value=
+ localStorage.getItem("gacoanFormat")||
+ document.getElementById("format").value;
+
+document.getElementById("rate").value=
+ localStorage.getItem("gacoanRate")||1;
+
+document.getElementById("pitch").value=
+ localStorage.getItem("gacoanPitch")||1;
+
+document.getElementById("rate").dispatchEvent(new Event("input"));
+document.getElementById("pitch").dispatchEvent(new Event("input"));
+</script>
+
+</body>
+</html>
